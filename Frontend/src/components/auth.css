@@ -1,0 +1,279 @@
+/* ---------- Page shell ---------- */
+.auth-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+/* Corner stripe decorations: 1298×730 image at 40% opacity,
+   rotated inside the bounding boxes Figma reports. */
+.auth-deco {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.auth-deco img {
+  flex: none;
+  width: 1298px;
+  height: 730px;
+  max-width: none;
+  object-fit: cover;
+  opacity: 0.4;
+}
+
+.auth-deco--top-left {
+  left: -384px;
+  top: -407px;
+  width: 1469.396px;
+  height: 1129.918px;
+}
+
+.auth-deco--top-left img {
+  transform: rotate(160deg);
+}
+
+.auth-deco--bottom-right {
+  /* Anchored to the bottom-right of a 1280×832 frame */
+  right: -460.101px;
+  bottom: -446.199px;
+  width: 1489.101px;
+  height: 1281.199px;
+}
+
+.auth-deco--bottom-right img {
+  transform: rotate(-30deg);
+}
+
+/* ---------- Column ---------- */
+.auth-column {
+  position: relative;
+  z-index: 1;
+  width: 392px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-logo {
+  display: block;
+  width: 120px;
+  height: 35px;
+}
+
+.auth-title {
+  margin: 22px 0 0;
+  height: 48px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 48px;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.auth-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ---------- Google button + divider ---------- */
+.google-button {
+  margin-top: 60px;
+  width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 10px 60px;
+  background: transparent;
+  border: 1px solid var(--color-stroke-light);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.google-button:hover {
+  background: #f9f9f9;
+}
+
+.google-button img {
+  width: 30px;
+  height: 30px;
+}
+
+.auth-divider {
+  margin-top: 28px;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-divider img {
+  display: block;
+  width: 160px;
+  height: 1px;
+  min-width: 0;
+  flex: 0 1 160px;
+}
+
+.auth-divider span {
+  width: 45px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* ---------- Text fields ---------- */
+.auth-fields {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  margin-top: 22px;
+}
+
+.auth-field {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-field__label {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.auth-field__input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: var(--color-input-bg);
+  color: #333333;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-field__input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(44, 100, 175, 0.15);
+}
+
+.auth-field__input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.auth-field__error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+/* ---------- Links / helper text ---------- */
+.text-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-position: from-font;
+  cursor: pointer;
+}
+
+.forgot-link {
+  align-self: flex-end;
+  margin-top: 9px;
+  height: 24px;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.auth-form-error {
+  margin: 20px 0 0;
+  width: 100%;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-error);
+}
+
+.auth-form-notice {
+  color: var(--color-primary);
+}
+
+.auth-switch {
+  margin: 17px 0 0;
+  height: 24px;
+  font-size: 14px;
+  text-align: center;
+  white-space: pre;
+  color: var(--color-text);
+}
+
+.auth-switch a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-position: from-font;
+}
+
+/* ---------- Primary pill button ---------- */
+.pill-button {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 50px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pill-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.pill-button:focus-visible {
+  outline: 3px solid rgba(44, 100, 175, 0.35);
+  outline-offset: 2px;
+}
+
+.pill-button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Error message already adds spacing above the button */
+.auth-form-error + .pill-button {
+  margin-top: 12px;
+}

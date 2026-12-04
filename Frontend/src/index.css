@@ -1,0 +1,40 @@
+/* Design tokens from the Figma "PM-Web" file */
+:root {
+  --color-primary: #2c64af; /* Primary/Cobalt Blue */
+  --color-primary-hover: #24538f;
+  --color-text: #666666; /* stroke/grey */
+  --color-stroke-light: #c6c6c6; /* stroke/light-grey */
+  --color-muted: #bbbbbb;
+  --color-input-bg: #f6f6f6;
+  --color-white: #fefefe; /* bg/white */
+  --color-error: #c93b3b;
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+}
