@@ -5,15 +5,13 @@ import { buttonClass } from './components/ui/Button';
 import { EmptyState, Spinner } from './components/ui/States';
 import { useAuth } from './features/auth/AuthContext';
 
-// Pages load on demand, so the sign-in screen does not download the whole app
-// (and the app does not download supabase-js, which only the auth pages use).
+// Pages load on demand, so the sign-in screen does not download the whole app.
 const HomePage = lazy(() => import('./pages/HomePage'));
 const InvitationPage = lazy(() => import('./pages/InvitationPage'));
 const MeetingsPage = lazy(() => import('./pages/MeetingsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const PlanPage = lazy(() => import('./pages/PlanPage'));
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
-const AuthCallbackPage = lazy(() => import('./pages/auth/AuthCallbackPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const SignInPage = lazy(() => import('./pages/auth/SignInPage'));
@@ -76,7 +74,6 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
         <Route element={<Protected />}>
           <Route element={<AppLayout />}>

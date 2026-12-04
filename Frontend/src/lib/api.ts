@@ -185,7 +185,6 @@ export const api = {
       { retry: false },
     ),
   me: () => get<{ user: User }>('/auth/me'),
-  meWithToken: (token: string) => request<{ user: User }>('/auth/me', { token }, { retry: false }),
   logout: () => post<null>('/auth/logout'),
   forgotPassword: (email: string) =>
     request<null>('/auth/forgot-password', { method: 'POST', body: { email } }, { retry: false }),

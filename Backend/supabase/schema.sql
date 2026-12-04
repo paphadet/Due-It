@@ -56,9 +56,9 @@ create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
 
--- Create the profile row when Supabase Auth creates a user (email sign-up,
--- Google sign-in, or the sample data below). Usernames must be unique, so a
--- name taken from an email address or Google profile gets a number suffix.
+-- Create the profile row when Supabase Auth creates a user (email sign-up
+-- or the sample data below). Usernames must be unique, so a name taken from
+-- an email address gets a number suffix.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql

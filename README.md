@@ -8,7 +8,7 @@ A project manager for small teams: projects, milestones (Gantt), a Kanban task b
 | `Backend/`   | Node.js, Express 5 (JavaScript), zod, Nodemailer                       |
 | Database     | Supabase (Postgres + Auth)                                             |
 
-The browser only talks to the Express API. The API uses the Supabase **secret key**, and every table has Row Level Security turned on with no policies, so the database cannot be reached directly with the publishable key. Permissions are checked in the API (see [Permissions](#permissions)). The frontend uses Supabase only for the "Sign in with Google" redirect.
+The browser only talks to the Express API. The API uses the Supabase **secret key**, and every table has Row Level Security turned on with no policies, so the database cannot be reached directly with the publishable key. Permissions are checked in the API (see [Permissions](#permissions)). The frontend needs no Supabase keys and no `.env` file.
 
 ## 1. Set up Supabase
 
@@ -18,10 +18,9 @@ The browser only talks to the Express API. The API uses the Supabase **secret ke
 3. **Project Settings → API Keys**: copy the Project URL, the publishable key and a secret key into `Backend/.env` (copy `Backend/.env.example` first).
 4. **Authentication → URL Configuration**:
    - **Site URL**: `http://localhost:5173`
-   - **Redirect URLs**: add all three:
+   - **Redirect URLs**: add both:
      - `http://localhost:5173/sign-in` (after confirming an email)
      - `http://localhost:5173/reset-password` (forgot-password link)
-     - `http://localhost:5173/auth/callback` (Google sign-in)
 5. Optional for development: **Authentication → Sign In / Providers → Email**, turn off **Confirm email** so new accounts can sign in right away.
 
 ## 2. Email for team invitations (Gmail)
@@ -34,16 +33,7 @@ Invitations to join a project are sent by email. Everything else (task assigned,
 
 If `SMTP_USER` is empty the API prints each invitation email, including its link, to the terminal instead. This is handy for local testing. Gmail allows about 500 emails a day.
 
-## 3. Google sign-in (optional)
-
-1. In [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials**, create an **OAuth client ID** of type **Web application**.
-   - **Authorized redirect URI**: `https://<your-project-ref>.supabase.co/auth/v1/callback`
-2. In Supabase → **Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and client secret.
-3. Copy `Frontend/.env.example` to `Frontend/.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the same values as in `Backend/.env`). **Never put the secret key in the frontend.**
-
-Without these two values the Google button tells the user that Google sign-in is not set up.
-
-## 4. Run locally
+## 3. Run locally
 
 ```bash
 # terminal 1

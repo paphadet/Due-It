@@ -56,7 +56,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear();
         setUser(null);
       },
-      startSession,
       setUser,
     }),
     [user, loading, startSession],

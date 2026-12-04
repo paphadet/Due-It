@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../features/auth/AuthLayout';
-import GoogleButton from '../../features/auth/GoogleButton';
 import { FormMessage, PillButton, TextField, authSwitchClass } from '../../features/auth/AuthFields';
 import { useAuth } from '../../features/auth/AuthContext';
 
@@ -39,8 +38,6 @@ export default function SignInPage() {
 
   return (
     <AuthLayout title="Welcome Back!">
-      <GoogleButton onError={setError} />
-
       <form className="flex w-full flex-col items-center" onSubmit={handleSubmit} noValidate>
         <div className="mt-[22px] flex w-full flex-col gap-[17px]">
           <TextField

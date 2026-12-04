@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Session, User } from '../../types/api';
+import type { User } from '../../types/api';
 
 export interface AuthValue {
   user: User | null;
@@ -12,8 +12,6 @@ export interface AuthValue {
     password: string,
   ) => Promise<{ needsConfirmation: boolean; email?: string }>;
   logout: () => Promise<void>;
-  /** Stores a session obtained elsewhere (Google sign-in). */
-  startSession: (session: Session, user: User) => void;
   /** Replaces the cached user after a profile change. */
   setUser: (user: User) => void;
 }
