@@ -39,3 +39,7 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+// Vercel runs the default export of src/app.js as one serverless function.
+// Locally, src/server.js starts it with app.listen().
+export default createApp();

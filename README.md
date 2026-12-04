@@ -55,6 +55,29 @@ Other commands:
 | `Frontend/` | `npm run typecheck`| TypeScript check                           |
 | `Frontend/` | `npm run build`    | Type check + production build to `dist/`   |
 
+## 4. Deploy to Vercel
+
+The app is deployed as **two Vercel projects from the same GitHub repo**:
+- The backend runs as one serverless function. Vercel uses the default export of `Backend/src/app.js`.
+- The frontend is static. Its [`vercel.json`](Frontend/vercel.json) forwards `/api/*` to the backend, so the browser only talks to one domain and needs no CORS.
+
+1. Push the repo to GitHub.
+2. **Backend project.** In Vercel choose **Add New → Project**, import the repo and set:
+   - **Root Directory**: `Backend`. The Framework Preset should become **Express**.
+   - **Environment Variables**: everything from `Backend/.env` except `PORT`. Set `CLIENT_ORIGIN` to the frontend URL from step 4, for example `https://dueit.vercel.app`; it can be fixed after step 4. Email links use this URL.
+   - Deploy, then open `https://<backend>.vercel.app/api/health`. It should say `"supabase":"connected"`.
+   - [`Backend/vercel.json`](Backend/vercel.json) runs the function in Tokyo (`hnd1`), next to the Supabase database. Pick the region that matches your Supabase project.
+3. In [`Frontend/vercel.json`](Frontend/vercel.json), replace `YOUR-BACKEND.vercel.app` with the backend's domain, then commit and push.
+4. **Frontend project.** Import the same repo again, with **Root Directory** `Frontend` (Framework Preset **Vite**). No environment variables are needed. Deploy.
+5. If `CLIENT_ORIGIN` was a guess in step 2, set it to the real frontend URL and **Redeploy** the backend. Environment variables apply only to new deployments.
+6. **Supabase → Authentication → URL Configuration**:
+   - **Site URL**: the frontend URL.
+   - **Redirect URLs**: add `https://<frontend>/sign-in` and `https://<frontend>/reset-password`.
+
+Every later push to the repo redeploys both projects.
+
+The demo accounts from the sample data have a published password. Before real people use the site, delete them (Supabase → Authentication → Users) or run `schema.sql` without the SAMPLE DATA section on a fresh project.
+
 ## Demo accounts
 
 All demo accounts use the password **`DueIt-demo-2026`**. Project dates are relative to the day you run the SQL, so the timelines always look "live".
