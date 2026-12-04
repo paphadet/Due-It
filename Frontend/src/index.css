@@ -1,40 +1,96 @@
-/* Design tokens from the Figma "PM-Web" file */
-:root {
-  --color-primary: #2c64af; /* Primary/Cobalt Blue */
+@import 'tailwindcss';
+
+/* Design tokens from the Figma "PM-Web" file (Component page + screens) */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-primary: #2c64af; /* Primary / Cobalt Blue */
   --color-primary-hover: #24538f;
-  --color-text: #666666; /* stroke/grey */
-  --color-stroke-light: #c6c6c6; /* stroke/light-grey */
-  --color-muted: #bbbbbb;
-  --color-input-bg: #f6f6f6;
-  --color-white: #fefefe; /* bg/white */
-  --color-error: #c93b3b;
+  --color-primary-50: #f1f5fb;
+  --color-primary-100: #d6e2f2; /* table headers, light bars, "available" cells */
+  --color-primary-200: #b9cde9;
+  --color-navy: #3f5d8f; /* dark bars, small action buttons */
+  --color-navy-hover: #334d78;
+  --color-navy-900: #1f2d4a;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --radius-input: 10px;
-  --radius-pill: 999px;
+  --color-ink: #1e2a3b; /* dark text inside cards and tables */
+  --color-body: #666666; /* stroke/grey: default text */
+  --color-muted: #8a94a6;
+  --color-stroke: #c6c6c6;
+  --color-line: #e6ebf2; /* card borders and table rules */
+  --color-surface: #f6f8fb; /* tinted card background */
+  --color-field: #f6f6f6;
+  --color-danger: #c93b3b;
+
+  --color-sidebar-top: #2d67b5;
+  --color-sidebar-bottom: #22467f;
+
+  /* Status colours (badges, Gantt bars, health dots) */
+  --color-done: #3f7d58;
+  --color-done-bg: #e2f0e6;
+  --color-progress: #3f5d8f;
+  --color-progress-bg: #dde5f3;
+  --color-review: #c99a2e;
+  --color-review-bg: #f7ecd2;
+  --color-blocked: #b4584a;
+  --color-blocked-bg: #f5ddd8;
+  --color-idle: #6b7280;
+  --color-idle-bg: #eceef1;
+  --color-off: #f3d9d3;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-body antialiased;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgb(44 100 175 / 0.35);
+    outline-offset: 2px;
+  }
 }
 
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-}
+@layer components {
+  /* Inputs inside modals (New Project / New Meeting) */
+  .input {
+    @apply h-10 w-full rounded-[10px] border border-primary bg-white px-3 text-base text-ink outline-none transition-shadow placeholder:text-muted/70 focus:ring-3 focus:ring-primary/15 disabled:bg-field disabled:text-muted;
+  }
+  .input[aria-invalid='true'] {
+    @apply border-danger;
+  }
 
-body {
-  font-family: var(--font-sans);
-  color: var(--color-text);
-  background: #ffffff;
-  -webkit-font-smoothing: antialiased;
-}
+  /* Compact inputs inside cards (Assign a new task, Add milestone, action items) */
+  .input-sm {
+    @apply h-9 w-full rounded-md border border-line bg-white px-2.5 text-[13px] text-ink outline-none transition-shadow placeholder:text-muted focus:border-primary focus:ring-3 focus:ring-primary/15;
+  }
 
-button,
-input {
-  font: inherit;
+  .label {
+    @apply mb-1 block text-base font-medium text-body;
+  }
+  .label-sm {
+    @apply mb-1 block text-[11px] font-semibold text-ink;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-white;
+  }
+
+  .stripes-off {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-off) 0 3px,
+      #fbefec 3px 6px
+    );
+  }
 }

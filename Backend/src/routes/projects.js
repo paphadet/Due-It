@@ -1,0 +1,211 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { supabaseAdmin } from '../lib/supabase.js';
+import { must } from '../lib/db.js';
+import { badRequest } from '../lib/httpError.js';
+import { todayISO } from '../lib/dates.js';
+import { findProfileById, findProfilesByIds } from '../lib/profiles.js';
+import { id, isoDate, optionalText, parse } from '../lib/validate.js';
+import { loadProject, requirePm } from '../middleware/projectAccess.js';
+import { buildSummaries, listMemberRows, listMemberships, toProjectSummary } from '../services/projects.js';
+import { inviteToProject } from '../services/invitations.js';
+import { hydrateTasks } from '../services/tasks.js';
+import { countProjects, isOpen } from '../services/stats.js';
+import { MILESTONE_COLUMNS, TASK_COLUMNS, toMember, toMembers, toMilestone } from '../services/serialize.js';
+import memberRoutes from './members.js';
+import projectInvitationRoutes from './projectInvitations.js';
+import milestoneRoutes from './milestones.js';
+import taskRoutes from './tasks.js';
+import meetingRoutes from './meetings.js';
+import availabilityRoutes from './availability.js';
+
+const router = Router();
+
+const name = z.string().trim().min(1, 'Please enter a project name.').max(120, 'Name can be at most 120 characters.');
+const shortName = z
+  .string()
+  .trim()
+  .max(16, 'Short name can be at most 16 characters.')
+  .transform((v) => v || undefined)
+  .optional();
+const datesInOrder = (v) => !v.startDate || !v.endDate || v.endDate >= v.startDate;
+const datesMessage = { error: 'End date must be on or after the start date.', path: ['endDate'] };
+
+const createSchema = z
+  .object({
+    name,
+    shortName,
+    client: optionalText(120, 'Client'),
+    startDate: isoDate,
+    endDate: isoDate,
+    inviteUserIds: z.array(id).max(50).default([]),
+    inviteEmails: z.array(z.email({ error: 'One of the emails is not valid.' })).max(50).default([]),
+  })
+  .refine(datesInOrder, datesMessage);
+
+const updateSchema = z
+  .object({
+    name: name.optional(),
+    shortName,
+    client: optionalText(120, 'Client'),
+    startDate: isoDate.optional(),
+    endDate: isoDate.optional(),
+    completed: z.boolean().optional(),
+  })
+  .refine(datesInOrder, datesMessage);
+
+const defaultShortName = (projectName) => projectName.split(/\s+/)[0].slice(0, 16);
+
+async function summaryOf(project, role) {
+  const [summary] = await buildSummaries([{ project_id: project.id, role }]);
+  return summary;
+}
+
+// GET /api/projects — my projects with stats, plus counts for the Home tiles
+router.get('/', async (req, res) => {
+  const items = await buildSummaries(await listMemberships(req.user.id));
+  items.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name));
+  res.json({ items, counts: countProjects(items) });
+});
+
+// POST /api/projects — the creator becomes PM; the chosen people get invitations
+router.post('/', async (req, res) => {
+  const body = parse(createSchema, req.body);
+  const project = must(
+    await supabaseAdmin
+      .from('projects')
+      .insert({
+        name: body.name,
+        short_name: body.shortName ?? defaultShortName(body.name),
+        client: body.client ?? null,
+        start_date: body.startDate,
+        end_date: body.endDate,
+        created_by: req.user.id,
+      })
+      .select('*')
+      .single(),
+  );
+
+  const { error } = await supabaseAdmin
+    .from('project_members')
+    .insert({ project_id: project.id, user_id: req.user.id, role: 'pm' });
+  if (error) {
+    await supabaseAdmin.from('projects').delete().eq('id', project.id);
+    throw error;
+  }
+
+  const inviter = await findProfileById(req.user.id);
+  const invitations = await inviteToProject({
+    project,
+    inviter,
+    userIds: body.inviteUserIds,
+    emails: body.inviteEmails,
+  });
+  res.status(201).json({ project: await summaryOf(project, 'pm'), invitations });
+});
+
+// Everything below acts on one project the caller belongs to.
+const one = Router({ mergeParams: true });
+router.use('/:projectId', loadProject, one);
+
+one.get('/', async (req, res) => {
+  res.json(await summaryOf(req.project, req.role));
+});
+
+one.patch('/', requirePm, async (req, res) => {
+  const body = parse(updateSchema, req.body);
+  const start = body.startDate ?? req.project.start_date;
+  const end = body.endDate ?? req.project.end_date;
+  if (end < start) throw badRequest('End date must be on or after the start date.', 'endDate');
+
+  const update = {};
+  if (body.name !== undefined) update.name = body.name;
+  if (body.shortName !== undefined) update.short_name = body.shortName;
+  if (body.client !== undefined) update.client = body.client;
+  if (body.startDate !== undefined) update.start_date = body.startDate;
+  if (body.endDate !== undefined) update.end_date = body.endDate;
+  if (body.completed !== undefined) update.completed_at = body.completed ? new Date().toISOString() : null;
+
+  const project = Object.keys(update).length
+    ? must(await supabaseAdmin.from('projects').update(update).eq('id', req.project.id).select('*').single())
+    : req.project;
+  res.json(await summaryOf(project, req.role));
+});
+
+one.delete('/', requirePm, async (req, res) => {
+  must(await supabaseAdmin.from('projects').delete().eq('id', req.project.id));
+  res.status(204).end();
+});
+
+// GET /api/projects/:id/dashboard — everything the Dashboard tab shows
+one.get('/dashboard', async (req, res) => {
+  const pid = req.project.id;
+  const today = todayISO();
+  const [tasks, milestones, memberRows, latest] = await Promise.all([
+    supabaseAdmin.from('tasks').select(TASK_COLUMNS).eq('project_id', pid).then(must),
+    supabaseAdmin.from('milestones').select(MILESTONE_COLUMNS).eq('project_id', pid).order('start_date').then(must),
+    listMemberRows(pid),
+    supabaseAdmin
+      .from('meetings')
+      .select('id, title, starts_at, ends_at, summary')
+      .eq('project_id', pid)
+      .lte('starts_at', new Date().toISOString())
+      .order('starts_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(must),
+  ]);
+
+  const profiles = await findProfilesByIds([
+    ...memberRows.map((m) => m.user_id),
+    ...milestones.flatMap((m) => [m.owner_id, m.status_updated_by]),
+  ]);
+  const members = toMembers(memberRows, profiles);
+
+  let latestMeeting = null;
+  if (latest) {
+    const { count, error } = await supabaseAdmin
+      .from('meeting_attendees')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('meeting_id', latest.id);
+    if (error) throw error;
+    latestMeeting = {
+      id: latest.id,
+      title: latest.title,
+      startsAt: latest.starts_at,
+      endsAt: latest.ends_at,
+      summary: latest.summary,
+      attendeeCount: count ?? 0,
+    };
+  }
+
+  const workload = memberRows
+    .map((m) => ({
+      user: toMember(profiles.get(m.user_id), m.role),
+      openTasks: tasks.filter((t) => t.assignee_id === m.user_id && isOpen(t)).length,
+    }))
+    .filter((w) => w.user)
+    .sort((a, b) => b.openTasks - a.openTasks || a.user.displayName.localeCompare(b.user.displayName));
+
+  const upcomingRows = tasks
+    .filter((t) => isOpen(t) && t.due_date)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .slice(0, 6);
+
+  res.json({
+    project: toProjectSummary(req.project, { role: req.role, tasks, milestones, members, today }),
+    milestones: milestones.map((m) => toMilestone(m, { tasks, profiles })),
+    workload,
+    latestMeeting,
+    upcomingDeadlines: await hydrateTasks(upcomingRows, { today }),
+  });
+});
+
+one.use('/members', memberRoutes);
+one.use('/invitations', projectInvitationRoutes);
+one.use('/milestones', milestoneRoutes);
+one.use('/tasks', taskRoutes);
+one.use('/meetings', meetingRoutes);
+one.use('/', availabilityRoutes); // /availability and /notes
+
+export default router;

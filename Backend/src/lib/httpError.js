@@ -1,0 +1,13 @@
+/** An error with an HTTP status. The error handler sends `{ error, field? }`. */
+export class HttpError extends Error {
+  constructor(status, message, field) {
+    super(message);
+    this.status = status;
+    this.field = field;
+  }
+}
+
+export const badRequest = (message, field) => new HttpError(400, message, field);
+export const forbidden = (message = 'You do not have permission to do that.') => new HttpError(403, message);
+export const notFound = (message = 'Not found.') => new HttpError(404, message);
+export const conflict = (message, field) => new HttpError(409, message, field);

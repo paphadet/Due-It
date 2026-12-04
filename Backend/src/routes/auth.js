@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { config } from '../config.js';
 import { createAuthClient, supabaseAdmin } from '../lib/supabase.js';
 import { findProfileById, findProfileByUsername, toPublicUser } from '../lib/profiles.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -45,7 +46,7 @@ router.post('/register', async (req, res, next) => {
       password,
       options: {
         data: { username },
-        emailRedirectTo: `${process.env.CLIENT_ORIGIN}/sign-in`,
+        emailRedirectTo: `${config.clientOrigin}/sign-in`,
       },
     });
 
@@ -147,6 +148,40 @@ router.post('/logout', requireAuth, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// POST /api/auth/forgot-password  { email }
+// Always 204, so the response does not reveal whether the email has an account.
+router.post('/forgot-password', async (req, res) => {
+  const email = str(req.body?.email).trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) {
+    return res.status(400).json({ field: 'email', error: 'Please enter a valid email.' });
+  }
+  const { error } = await createAuthClient().auth.resetPasswordForEmail(email, {
+    redirectTo: `${config.clientOrigin}/reset-password`,
+  });
+  if (error?.code === 'over_email_send_rate_limit') {
+    return res.status(429).json({ error: 'Too many emails sent. Please try again later.' });
+  }
+  if (error) console.warn('Password reset email failed:', error.message);
+  res.status(204).end();
+});
+
+// POST /api/auth/reset-password  { password }
+// Authorization: Bearer <access token from the reset link>
+router.post('/reset-password', requireAuth, async (req, res) => {
+  const password = str(req.body?.password);
+  if (password.length < 8) {
+    return res.status(400).json({ field: 'password', error: 'Password must be at least 8 characters.' });
+  }
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, { password });
+  if (error) {
+    if (error.code === 'weak_password' || error.code === 'same_password') {
+      return res.status(400).json({ field: 'password', error: error.message });
+    }
+    throw error;
+  }
+  res.status(204).end();
 });
 
 export default router;
