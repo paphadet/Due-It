@@ -53,7 +53,9 @@ cd Backend && npm install && npm run dev     # http://localhost:4000
 cd Frontend && npm install && npm run dev    # http://localhost:5173 (proxies /api to :4000)
 ```
 
-Check <http://localhost:4000/api/health>. It should say `"supabase":"connected"`.
+Check <http://localhost:4000/api/health>. It should say `"supabase":"connected"`. The API also prints a warning at startup when something is wrong.
+
+If it says `Table public.profiles is missing`, `schema.sql` has not been run in the project that `SUPABASE_URL` points to. Open that project's SQL Editor, run the whole file again, and check that the result pane says **Success**. The SQL Editor undoes the entire file when any statement fails, so one red error means nothing was created.
 
 Other commands:
 
