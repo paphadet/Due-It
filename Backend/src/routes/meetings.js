@@ -1,3 +1,4 @@
+// การประชุม: ภาพรวมจากทุกโปรเจกต์ (/api/meetings) และการจัดการในแต่ละโปรเจกต์ (/api/projects/:projectId/meetings)
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -13,10 +14,11 @@ import { hydrateTasks, nextPosition } from '../services/tasks.js';
 import { MEETING_COLUMNS, TASK_COLUMNS, projectRef, toActionItem } from '../services/serialize.js';
 
 // ---------------------------------------------------------------------
-// Serializing
+// แปลงข้อมูลเป็นรูปแบบที่ส่งกลับใน API
 // ---------------------------------------------------------------------
 
-/** MeetingItem[] for meeting rows; `canEdit` follows the caller's role per project. */
+// แปลงแถวประชุมเป็นรายการ พร้อมผู้เข้าร่วมและจำนวน action item
+// canEdit ขึ้นกับบทบาทของเราในแต่ละโปรเจกต์
 async function toMeetingItems(rows, { userId, pmProjectIds }) {
   if (!rows.length) return [];
   const ids = rows.map((m) => m.id);
@@ -52,6 +54,7 @@ async function toMeetingItems(rows, { userId, pmProjectIds }) {
   }));
 }
 
+// รายละเอียดประชุมหนึ่งรายการ: สรุป ข้อตัดสินใจ และ action item
 async function toMeetingDetail(row, req) {
   const [item] = await toMeetingItems([row], {
     userId: req.user.id,
@@ -73,6 +76,7 @@ async function toMeetingDetail(row, req) {
   };
 }
 
+// แจ้งเตือนคนที่ถูกเชิญเข้าประชุม (เฉพาะประชุมที่ยังไม่เริ่ม)
 async function notifyInvited(meeting, project, actorId, userIds) {
   if (!userIds.length || new Date(meeting.starts_at) < new Date()) return;
   const me = await findProfileById(actorId);
@@ -86,10 +90,11 @@ async function notifyInvited(meeting, project, actorId, userIds) {
 }
 
 // ---------------------------------------------------------------------
-// /api/meetings — across all my projects (Meeting page)
+// /api/meetings — ประชุมจากทุกโปรเจกต์ของเรา (หน้า Meeting)
 // ---------------------------------------------------------------------
 export const meetingsOverviewRouter = Router();
 
+// GET /api/meetings — ประชุมที่จะถึง (?scope=past ดูที่ผ่านไปแล้ว, ?projectId= กรองตามโปรเจกต์)
 meetingsOverviewRouter.get('/', async (req, res) => {
   const memberships = await listMemberships(req.user.id);
   if (!memberships.length) return res.json([]);
@@ -115,10 +120,11 @@ meetingsOverviewRouter.get('/', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
-// /api/projects/:projectId/meetings
+// /api/projects/:projectId/meetings — ประชุมของโปรเจกต์เดียว
 // ---------------------------------------------------------------------
 const router = Router({ mergeParams: true });
 
+// schema ตรวจข้อมูลประชุม (เวลาจบต้องหลังเวลาเริ่ม)
 const meetingFields = {
   title: z.string().trim().min(1, 'Please enter the agenda.').max(200, 'Agenda can be at most 200 characters.'),
   startsAt: isoDateTime,
@@ -136,12 +142,14 @@ const createSchema = z
   .refine(timesInOrder, timesMessage);
 const updateSchema = z.object(meetingFields).partial().refine(timesInOrder, timesMessage);
 
+// schema ของ action item
 const actionFields = {
   description: z.string().trim().min(1, 'Please describe the action item.').max(300, 'Action items can be at most 300 characters.'),
   ownerId: id.nullable().optional(),
   dueDate: isoDate.nullable().optional(),
 };
 
+// GET / — ประชุมทั้งหมดของโปรเจกต์ (ล่าสุดขึ้นก่อน)
 router.get('/', async (req, res) => {
   const rows = must(
     await supabaseAdmin
@@ -155,7 +163,7 @@ router.get('/', async (req, res) => {
   );
 });
 
-// POST / — any member can schedule a meeting (or record minutes of a past one)
+// POST / — สมาชิกทุกคนนัดประชุมได้ (หรือจะบันทึกการประชุมที่ผ่านไปแล้วก็ได้)
 router.post('/', async (req, res) => {
   const body = parse(createSchema, req.body);
   const attendeeIds = unique(body.attendeeIds);
@@ -189,6 +197,7 @@ router.post('/', async (req, res) => {
   res.status(201).json(await toMeetingDetail(row, req));
 });
 
+// หาประชุมในโปรเจกต์นี้ ไม่เจอตอบ 404
 async function loadMeeting(req) {
   assertUuid(req.params.meetingId, 'Meeting');
   const row = must(
@@ -203,17 +212,19 @@ async function loadMeeting(req) {
   return row;
 }
 
-/** The person who created a meeting and the PM can change it and its minutes. */
+// คนสร้างประชุมและ PM เท่านั้นที่แก้ไขประชุมและบันทึกการประชุมได้
 function assertCanEdit(req, meeting) {
   if (!req.isPm && meeting.created_by !== req.user.id) {
     throw forbidden('Only the person who created this meeting or the project manager can change it.');
   }
 }
 
+// GET /:meetingId — ดูรายละเอียดประชุม
 router.get('/:meetingId', async (req, res) => {
   res.json(await toMeetingDetail(await loadMeeting(req), req));
 });
 
+// PATCH /:meetingId — แก้ไขประชุม และเพิ่ม/ลบผู้เข้าร่วม (คนที่ถูกเพิ่มใหม่จะได้แจ้งเตือน)
 router.patch('/:meetingId', async (req, res) => {
   const current = await loadMeeting(req);
   assertCanEdit(req, current);
@@ -261,6 +272,7 @@ router.patch('/:meetingId', async (req, res) => {
   res.json(await toMeetingDetail(row, req));
 });
 
+// DELETE /:meetingId — ลบประชุม
 router.delete('/:meetingId', async (req, res) => {
   const row = await loadMeeting(req);
   assertCanEdit(req, row);
@@ -269,8 +281,9 @@ router.delete('/:meetingId', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
-// Action items
+// Action item ของประชุม (คนสร้างประชุมหรือ PM จัดการได้)
 // ---------------------------------------------------------------------
+// หา action item ในประชุมนี้ ไม่เจอตอบ 404
 async function loadActionItem(req, meeting) {
   assertUuid(req.params.itemId, 'Action item');
   const row = must(
@@ -285,6 +298,7 @@ async function loadActionItem(req, meeting) {
   return row;
 }
 
+// POST /:meetingId/action-items — เพิ่ม action item
 router.post('/:meetingId/action-items', async (req, res) => {
   const meeting = await loadMeeting(req);
   assertCanEdit(req, meeting);
@@ -301,6 +315,7 @@ router.post('/:meetingId/action-items', async (req, res) => {
   res.status(201).json(await toMeetingDetail(meeting, req));
 });
 
+// PATCH /:meetingId/action-items/:itemId — แก้ไข action item
 router.patch('/:meetingId/action-items/:itemId', async (req, res) => {
   const meeting = await loadMeeting(req);
   assertCanEdit(req, meeting);
@@ -319,6 +334,7 @@ router.patch('/:meetingId/action-items/:itemId', async (req, res) => {
   res.json(await toMeetingDetail(meeting, req));
 });
 
+// DELETE /:meetingId/action-items/:itemId — ลบ action item
 router.delete('/:meetingId/action-items/:itemId', async (req, res) => {
   const meeting = await loadMeeting(req);
   assertCanEdit(req, meeting);
@@ -327,7 +343,8 @@ router.delete('/:meetingId/action-items/:itemId', async (req, res) => {
   res.json(await toMeetingDetail(meeting, req));
 });
 
-// POST /:meetingId/action-items/:itemId/send-to-task — PM only (tasks are the PM's)
+// POST /:meetingId/action-items/:itemId/send-to-task
+// แปลง action item เป็น task (PM เท่านั้น เพราะ PM เป็นคนมอบหมายงาน)
 router.post('/:meetingId/action-items/:itemId/send-to-task', requirePm, async (req, res) => {
   const meeting = await loadMeeting(req);
   const item = await loadActionItem(req, meeting);
@@ -350,7 +367,7 @@ router.post('/:meetingId/action-items/:itemId/send-to-task', requirePm, async (r
     );
     if (!m) throw badRequest('That milestone is not part of this project.', 'milestoneId');
   }
-  // The owner may have left the project since the meeting.
+  // เจ้าของ action item อาจออกจากโปรเจกต์ไปแล้วหลังประชุม ถ้าออกแล้ว task จะไม่มีผู้รับผิดชอบ
   const ownerStillMember = item.owner_id
     ? Boolean(
         must(

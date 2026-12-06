@@ -1,3 +1,4 @@
+// ระบบคำเชิญเข้าโปรเจกต์: สร้าง token, ส่งอีเมลเชิญ และแจ้งเตือนในแอป
 import { createHash, randomBytes } from 'node:crypto';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { must, unique } from '../lib/db.js';
@@ -11,6 +12,7 @@ export const INVITATION_COLUMNS =
 
 const INVITE_DAYS = 7;
 
+// ฐานข้อมูลเก็บแค่ hash ของ token ส่วน token จริงอยู่ในลิงก์อีเมลเท่านั้น
 export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 function newToken() {
@@ -20,11 +22,13 @@ function newToken() {
 
 export const isExpired = (inv) => inv.status === 'pending' && new Date(inv.expires_at) < new Date();
 
-/** pending | accepted | declined | cancelled | expired */
+// สถานะของคำเชิญ: pending | accepted | declined | cancelled | expired
+// ("expired" ไม่ได้เก็บในฐานข้อมูล แต่คิดจาก expires_at)
 export const invitationState = (inv) => (isExpired(inv) ? 'expired' : inv.status);
 
 const expiresAt = () => new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString();
 
+// ส่งอีเมลเชิญพร้อมลิงก์ ถ้าส่งไม่สำเร็จจะคืน false แต่ไม่ทำให้ request ล้ม
 async function sendInvitationEmail({ to, inviterName, project, token }) {
   const link = `${config.clientOrigin}/invitations/${token}`;
   const subject = `${inviterName} invited you to "${project.name}" on DueIT`;
@@ -58,11 +62,8 @@ async function sendInvitationEmail({ to, inviterName, project, token }) {
   }
 }
 
-/**
- * Invites existing accounts (by user id or email) to a project.
- * Returns { sent: [...], errors: [{ target, error }] } — one bad address
- * does not stop the others.
- */
+// เชิญบัญชีที่มีอยู่แล้ว (ด้วย user id หรืออีเมล) เข้าโปรเจกต์
+// คืน { sent: [...], errors: [{ target, error }] } ถ้าเชิญบางคนไม่สำเร็จ คนอื่นก็ยังได้คำเชิญตามปกติ
 export async function inviteToProject({ project, inviter, userIds = [], emails = [] }) {
   const sent = [];
   const errors = [];
@@ -71,6 +72,7 @@ export async function inviteToProject({ project, inviter, userIds = [], emails =
   const wantedEmails = unique(emails.map((e) => e.trim().toLowerCase()));
   const [byEmail, byId] = await Promise.all([findProfilesByEmails(wantedEmails), findProfilesByIds(userIds)]);
 
+  // อีเมลหรือ id ที่หาบัญชีไม่เจอ
   for (const email of wantedEmails) {
     if (!byEmail.some((p) => p.email.toLowerCase() === email)) {
       errors.push({ target: email, error: 'No DueIT account uses this email.' });
@@ -96,6 +98,7 @@ export async function inviteToProject({ project, inviter, userIds = [], emails =
   ]);
   const memberIds = new Set(memberRows.map((m) => m.user_id));
 
+  // ข้ามคนที่อยู่ในโปรเจกต์แล้วหรือมีคำเชิญค้างอยู่ (คำเชิญเก่าที่หมดอายุจะถูกยกเลิกแล้วเชิญใหม่)
   for (const profile of candidates.values()) {
     const name = displayName(profile);
     if (profile.id === inviter.id) {
@@ -145,7 +148,7 @@ export async function inviteToProject({ project, inviter, userIds = [], emails =
   return { sent, errors };
 }
 
-/** Issues a fresh token and expiry for a pending invitation and emails it again. */
+// ออก token และวันหมดอายุใหม่ให้คำเชิญที่ยังรออยู่ แล้วส่งอีเมลอีกครั้ง
 export async function resendInvitation({ invitation, project, inviter }) {
   const { token, hash } = newToken();
   const updated = must(

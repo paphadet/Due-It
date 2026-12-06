@@ -1,3 +1,4 @@
+// เส้นทาง /api/users: รายชื่อคนที่ทำงานด้วย และแก้ไขโปรไฟล์ของตัวเอง
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -7,8 +8,8 @@ import { optionalText, parse } from '../lib/validate.js';
 
 const router = Router();
 
-// GET /api/users/collaborators — people who share a project with me.
-// Used for the checkbox list when inviting a team; anyone else is invited by email.
+// GET /api/users/collaborators
+// คนที่อยู่โปรเจกต์เดียวกับเรา ใช้เป็นรายการให้ติ๊กเลือกตอนเชิญเข้าทีม (คนอื่นเชิญด้วยอีเมล)
 router.get('/collaborators', async (req, res) => {
   const mine = must(await supabaseAdmin.from('project_members').select('project_id').eq('user_id', req.user.id));
   if (!mine.length) return res.json([]);
@@ -45,6 +46,7 @@ const profileSchema = z.object({
 });
 
 // PATCH /api/users/me  { displayName?, jobTitle?, avatarEmoji? }
+// แก้ไขโปรไฟล์ของตัวเอง
 router.patch('/me', async (req, res) => {
   const body = parse(profileSchema, req.body);
   const update = {};

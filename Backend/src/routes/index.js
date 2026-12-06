@@ -1,3 +1,4 @@
+// รวมเส้นทางทั้งหมดของ /api
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
 import authRoutes from './auth.js';
@@ -11,9 +12,10 @@ import notificationRoutes from './notifications.js';
 
 const api = Router();
 
+// สมัคร / เข้าสู่ระบบ (ยังไม่ต้องล็อกอิน)
 api.use('/auth', authRoutes);
 
-// Everything below needs a signed-in user.
+// ทุกเส้นทางด้านล่างนี้ต้องล็อกอินก่อน
 api.use(requireAuth);
 api.use('/users', userRoutes);
 api.use('/projects', projectRoutes);

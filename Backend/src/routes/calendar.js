@@ -7,12 +7,12 @@ import { month, parse } from '../lib/validate.js';
 import { listMemberships } from '../services/projects.js';
 import { projectRef } from '../services/serialize.js';
 
-// Mounted at /api/calendar — the personal month calendar on the Plan page.
+// เส้นทาง /api/calendar: ปฏิทินรายเดือนส่วนตัวในหน้า Plan
 const router = Router();
 
 // GET /api/calendar?month=2026-12
-// My tasks due, milestones of my projects, meetings I attend or created,
-// and the days I marked off in each project.
+// task ที่เราต้องส่ง, milestone ของโปรเจกต์ที่เราอยู่, ประชุมที่เราเข้าร่วมหรือสร้างเอง
+// และวันที่เราตั้งเป็นวันหยุดในแต่ละโปรเจกต์
 router.get('/', async (req, res) => {
   const today = todayISO();
   const m = parse(z.object({ month: month.default(today.slice(0, 7)) }), req.query).month;
@@ -22,7 +22,7 @@ router.get('/', async (req, res) => {
   if (!memberships.length) return res.json({ ...base, projects: [], events: [], offDays: [] });
 
   const projectIds = memberships.map((mm) => mm.project_id);
-  // A day either side, so meetings near midnight UTC are not missed.
+  // เผื่อช่วงเวลาไว้ข้างละ 1 วัน จะได้ไม่พลาดประชุมที่เวลาใกล้เที่ยงคืน UTC
   const windowStart = `${addDays(from, -1)}T00:00:00Z`;
   const windowEnd = `${addDays(to, 2)}T00:00:00Z`;
 
@@ -61,6 +61,7 @@ router.get('/', async (req, res) => {
   ]);
 
   const projectMap = new Map(projects.map((p) => [p.id, p]));
+  // ประชุมที่เราอยู่ในรายชื่อผู้เข้าร่วม
   const mine = meetings.length
     ? must(
         await supabaseAdmin
@@ -74,6 +75,7 @@ router.get('/', async (req, res) => {
       ).map((a) => a.meeting_id)
     : [];
 
+  // รวม task, milestone และประชุมเป็นรายการเดียว (ประชุมนับตามวันที่ในโซนเวลาของแอป)
   const events = [
     ...tasks.map((t) => ({
       type: 'task',

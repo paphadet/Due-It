@@ -13,9 +13,10 @@ import { STATUS_LABELS, getTaskRow, hydrateTasks, nextPosition } from '../servic
 import { TASK_COLUMNS } from '../services/serialize.js';
 import { OPEN_STATUSES } from '../services/stats.js';
 
-// Mounted at /api/projects/:projectId/tasks
+// เส้นทาง /api/projects/:projectId/tasks: จัดการ task ของโปรเจกต์ (บอร์ด Kanban)
 const router = Router({ mergeParams: true });
 
+// schema ตรวจข้อมูลตอนสร้างและแก้ไข task
 const fields = {
   title: z.string().trim().min(1, 'Please enter a task name.').max(200, 'Task name can be at most 200 characters.'),
   description: optionalText(2000, 'Description'),
@@ -29,6 +30,7 @@ const fields = {
 const createSchema = z.object(fields);
 const updateSchema = z.object(fields).partial();
 
+// เช็กว่า milestone ที่เลือกอยู่ในโปรเจกต์นี้จริง
 async function assertMilestone(projectId, milestoneId) {
   if (!milestoneId) return;
   const row = must(
@@ -37,6 +39,7 @@ async function assertMilestone(projectId, milestoneId) {
   if (!row) throw badRequest('That milestone is not part of this project.', 'milestoneId');
 }
 
+// แจ้งเตือนคนที่ได้รับมอบหมายงาน (ยกเว้นมอบให้ตัวเอง)
 async function notifyAssigned(task, project, actorId) {
   if (!task.assignee_id || task.assignee_id === actorId) return;
   const me = await findProfileById(actorId);
@@ -49,7 +52,7 @@ async function notifyAssigned(task, project, actorId) {
   });
 }
 
-// GET /  ?assigneeId= &status= &milestoneId=
+// GET / — รายการ task (กรองด้วย ?assigneeId= &status= &milestoneId= ได้)
 router.get('/', async (req, res) => {
   let query = supabaseAdmin.from('tasks').select(TASK_COLUMNS).eq('project_id', req.project.id);
   const { assigneeId, status, milestoneId } = req.query;
@@ -60,7 +63,7 @@ router.get('/', async (req, res) => {
   res.json(await hydrateTasks(rows));
 });
 
-// POST / — only the PM assigns work
+// POST / — สร้าง task (PM เท่านั้นที่มอบหมายงานได้)
 router.post('/', requirePm, async (req, res) => {
   const body = parse(createSchema, req.body);
   await assertMembers(req.project.id, [body.assigneeId], 'The assignee must be a member of this project.', 'assigneeId');
@@ -90,6 +93,7 @@ router.post('/', requirePm, async (req, res) => {
   res.status(201).json(task);
 });
 
+// หา task ในโปรเจกต์นี้ ไม่เจอตอบ 404
 async function loadTask(req) {
   assertUuid(req.params.taskId, 'Task');
   const row = await getTaskRow(req.project.id, req.params.taskId);
@@ -97,7 +101,7 @@ async function loadTask(req) {
   return row;
 }
 
-// PATCH /:taskId — PM edits anything; the assignee may only move it (status/position)
+// PATCH /:taskId — PM แก้ได้ทุกอย่าง ส่วนคนที่ได้รับมอบหมายย้ายการ์ดได้อย่างเดียว (สถานะ/ตำแหน่ง)
 router.patch('/:taskId', async (req, res) => {
   const current = await loadTask(req);
   if (!req.isPm) {
@@ -123,6 +127,7 @@ router.patch('/:taskId', async (req, res) => {
     if (body[key] !== undefined) update[column] = body[key];
   }
   const statusChanged = body.status !== undefined && body.status !== current.status;
+  // เปลี่ยนสถานะ: บันทึกเวลาที่เสร็จ และย้ายการ์ดไปท้ายคอลัมน์ใหม่ (ถ้าไม่ได้ระบุตำแหน่ง)
   if (statusChanged) {
     update.status = body.status;
     update.completed_at = body.status === 'done' ? new Date().toISOString() : null;
@@ -133,9 +138,11 @@ router.patch('/:taskId', async (req, res) => {
     ? must(await supabaseAdmin.from('tasks').update(update).eq('id', current.id).select(TASK_COLUMNS).single())
     : current;
 
+  // เปลี่ยนคนรับผิดชอบ ให้แจ้งเตือนคนใหม่
   if (body.assigneeId !== undefined && row.assignee_id !== current.assignee_id) {
     await notifyAssigned(row, req.project, req.user.id);
   }
+  // ถ้าคนที่ไม่ใช่ PM เปลี่ยนสถานะ ให้แจ้ง PM
   if (statusChanged && !req.isPm) {
     const me = await findProfileById(req.user.id);
     await notify(await pmIds(req.project.id), {
@@ -151,7 +158,7 @@ router.patch('/:taskId', async (req, res) => {
   res.json(task);
 });
 
-// DELETE /:taskId — PM only
+// DELETE /:taskId — ลบ task (PM เท่านั้น)
 router.delete('/:taskId', requirePm, async (req, res) => {
   const row = await loadTask(req);
   must(await supabaseAdmin.from('tasks').delete().eq('id', row.id));
@@ -160,11 +167,11 @@ router.delete('/:taskId', requirePm, async (req, res) => {
 
 export default router;
 
-// Mounted at /api/tasks
+// เส้นทาง /api/tasks (งานจากทุกโปรเจกต์ของเรา)
 export const followUpRouter = Router();
 
-// GET /api/tasks/follow-up?days=7 — overdue or due soon. PMs see every task
-// in their projects; members see only their own.
+// GET /api/tasks/follow-up?days=7 — งานที่เลยกำหนดหรือใกล้ครบกำหนด (เฉพาะโปรเจกต์ที่ยังไม่เสร็จ)
+// PM เห็นทุกงานในโปรเจกต์ที่ดูแล ส่วนสมาชิกเห็นแค่งานของตัวเอง
 followUpRouter.get('/follow-up', async (req, res) => {
   const days = Math.min(Math.max(Number(req.query.days) || 7, 1), 60);
   const memberships = await listMemberships(req.user.id);

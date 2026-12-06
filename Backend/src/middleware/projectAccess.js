@@ -1,3 +1,4 @@
+// middleware เช็กสิทธิ์ในโปรเจกต์ (สมาชิก / PM) และตัวช่วยตรวจ UUID
 import { supabaseAdmin } from '../lib/supabase.js';
 import { must } from '../lib/db.js';
 import { forbidden, notFound } from '../lib/httpError.js';
@@ -5,11 +6,9 @@ import { PROJECT_COLUMNS } from '../services/serialize.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Loads :projectId and the caller's membership. People outside the project
- * get 404, so they cannot tell whether it exists.
- * Sets req.project, req.role ('pm' | 'member') and req.isPm.
- */
+// ตรวจสอบว่าอยู่ในโปรเจกต์หรือไม่แล้วดึงข้อมูลมา
+// คนนอกโปรเจกต์จะได้ 404 จะได้ไม่รู้ว่าโปรเจกต์นี้มีอยู่จริง
+// ผลลัพธ์เก็บไว้ที่ req.project, req.role ('pm' | 'member') และ req.isPm
 export async function loadProject(req, _res, next) {
   const { projectId } = req.params;
   if (!UUID_RE.test(projectId)) throw notFound('Project not found.');
@@ -32,6 +31,7 @@ export async function loadProject(req, _res, next) {
   next();
 }
 
+// ให้ผ่านเฉพาะ PM ของโปรเจกต์ คนอื่นได้ 403
 export function requirePm(req, _res, next) {
   if (!req.isPm) throw forbidden('Only the project manager can do that.');
   next();
@@ -39,7 +39,7 @@ export function requirePm(req, _res, next) {
 
 export const isUuid = (value) => UUID_RE.test(value ?? '');
 
-/** Throws 404 unless the param is a UUID (stops Postgres cast errors). */
+// ถ้าค่าไม่ใช่ UUID ให้ตอบ 404 ไปเลย (กัน error จาก Postgres ตอนแปลงชนิดข้อมูล)
 export function assertUuid(value, what = 'Item') {
   if (!isUuid(value)) throw notFound(`${what} not found.`);
 }

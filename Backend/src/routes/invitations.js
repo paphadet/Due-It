@@ -9,9 +9,10 @@ import { notify } from '../services/notifications.js';
 import { pmIds } from '../services/projects.js';
 import { projectRef } from '../services/serialize.js';
 
-// Mounted at /api/invitations — the invitee's side.
+// เส้นทาง /api/invitations: ฝั่งคนที่ถูกเชิญ (ดู ตอบรับ หรือปฏิเสธคำเชิญ)
 const router = Router();
 
+// รวมข้อมูลโปรเจกต์และคนเชิญ ไว้แสดงในหน้าคำเชิญ
 async function describe(inv) {
   const [project, profiles] = await Promise.all([
     supabaseAdmin.from('projects').select('id, name, short_name, client').eq('id', inv.project_id).maybeSingle().then(must),
@@ -28,7 +29,7 @@ async function describe(inv) {
   };
 }
 
-// GET /api/invitations — my invitations that can still be answered
+// GET /api/invitations — คำเชิญของเราที่ยังตอบได้ (ยังไม่หมดอายุ)
 router.get('/', async (req, res) => {
   const rows = must(
     await supabaseAdmin
@@ -42,7 +43,8 @@ router.get('/', async (req, res) => {
   res.json(await Promise.all(rows.map(describe)));
 });
 
-// GET /api/invitations/lookup/:token — the page behind the email link
+// GET /api/invitations/lookup/:token — หน้าที่เปิดจากลิงก์ในอีเมลเชิญ
+// ต้องล็อกอินด้วยบัญชีที่ถูกเชิญเท่านั้น
 router.get('/lookup/:token', async (req, res) => {
   const inv = must(
     await supabaseAdmin
@@ -58,6 +60,7 @@ router.get('/lookup/:token', async (req, res) => {
   res.json(await describe(inv));
 });
 
+// หาคำเชิญของเราที่ยังรอคำตอบและยังไม่หมดอายุ
 async function loadMine(req) {
   assertUuid(req.params.id, 'Invitation');
   const inv = must(
@@ -69,10 +72,11 @@ async function loadMine(req) {
   return inv;
 }
 
+// บันทึกคำตอบ (accepted / declined)
 async function respond(inv, userId, status) {
   const now = new Date().toISOString();
   must(await supabaseAdmin.from('project_invitations').update({ status, responded_at: now }).eq('id', inv.id));
-  // The invitation notification has been dealt with.
+  // ทำเครื่องหมายว่าแจ้งเตือนของคำเชิญนี้อ่านแล้ว
   must(
     await supabaseAdmin
       .from('notifications')
@@ -84,6 +88,7 @@ async function respond(inv, userId, status) {
 }
 
 // POST /api/invitations/:id/accept
+// ตอบรับ: เข้าเป็นสมาชิกของโปรเจกต์ แล้วแจ้งเตือน PM
 router.post('/:id/accept', async (req, res) => {
   const inv = await loadMine(req);
   must(
@@ -110,6 +115,7 @@ router.post('/:id/accept', async (req, res) => {
 });
 
 // POST /api/invitations/:id/decline
+// ปฏิเสธคำเชิญ
 router.post('/:id/decline', async (req, res) => {
   const inv = await loadMine(req);
   await respond(inv, req.user.id, 'declined');

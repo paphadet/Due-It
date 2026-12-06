@@ -1,3 +1,5 @@
+// เส้นทาง /api/auth: สมัคร, เข้าสู่ระบบ, รีเฟรช token, ออกจากระบบ และรีเซ็ตรหัสผ่าน
+// ใช้ Supabase Auth จัดการบัญชี อีเมลยืนยันและอีเมลรีเซ็ตรหัสผ่าน Supabase เป็นคนส่งเอง (ไม่ผ่าน lib/mailer.js)
 import { Router } from 'express';
 import { config } from '../config.js';
 import { createAuthClient, supabaseAdmin } from '../lib/supabase.js';
@@ -10,6 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,30}$/;
 const str = (v) => (typeof v === 'string' ? v : '');
 
+// แปลง session ของ Supabase เป็น token ที่ส่งให้ frontend
 function sessionPayload(session) {
   return {
     accessToken: session.access_token,
@@ -19,6 +22,7 @@ function sessionPayload(session) {
 }
 
 // POST /api/auth/register  { username, email, password }
+// สมัครสมาชิกใหม่และสร้างบัญชีผู้ใช้ใน Supabase Auth และฐานข้อมูลโปรไฟล์
 router.post('/register', async (req, res, next) => {
   try {
     const username = str(req.body?.username).trim();
@@ -40,7 +44,7 @@ router.post('/register', async (req, res, next) => {
     if (await findProfileByUsername(username)) {
       return res.status(409).json({ field: 'username', error: 'That username is taken.' });
     }
-
+    // สร้างบัญชีผู้ใช้ใน Supabase Auth และส่งอีเมลยืนยัน
     const { data, error } = await createAuthClient().auth.signUp({
       email,
       password,
@@ -63,12 +67,13 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ error: error.message });
     }
 
-    // With email confirmation on, Supabase hides existing accounts by
-    // returning a user with no identities instead of an error.
+    // ถ้าเปิดยืนยันอีเมลไว้ Supabase จะไม่ตอบ error ตรงๆ ว่าอีเมลนี้มีบัญชีแล้ว
+    // แต่จะคืน user ที่ไม่มี identities มาแทน
     if (data.user && data.user.identities?.length === 0) {
       return res.status(409).json({ field: 'email', error: 'An account with that email already exists.' });
     }
 
+    // ยังไม่มี session แปลว่าต้องไปกดยืนยันอีเมลก่อน
     if (!data.session) {
       return res.status(201).json({ needsConfirmation: true, email });
     }
@@ -80,7 +85,8 @@ router.post('/register', async (req, res, next) => {
   }
 });
 
-// POST /api/auth/login  { identifier, password }  — identifier is username or email
+// POST /api/auth/login  { identifier, password }
+// เข้าสู่ระบบด้วย username หรืออีเมล + รหัสผ่าน
 router.post('/login', async (req, res, next) => {
   try {
     const identifier = str(req.body?.identifier).trim();
@@ -114,7 +120,8 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-// POST /api/auth/refresh  { refreshToken }  — swap a refresh token for a new session
+// POST /api/auth/refresh  { refreshToken }
+// แลก refresh token เป็น session ใหม่ (ตอน access token หมดอายุ)
 router.post('/refresh', async (req, res, next) => {
   try {
     const refreshToken = str(req.body?.refreshToken);
@@ -130,7 +137,8 @@ router.post('/refresh', async (req, res, next) => {
   }
 });
 
-// GET /api/auth/me  — current user from the bearer token
+// GET /api/auth/me
+// ดึงข้อมูลผู้ใช้ปัจจุบัน
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const profile = await findProfileById(req.user.id);
@@ -140,7 +148,8 @@ router.get('/me', requireAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/auth/logout  — revokes the session's refresh token in Supabase
+// POST /api/auth/logout
+// ออกจากระบบ: ยกเลิก refresh token ของ session นี้ใน Supabase
 router.post('/logout', requireAuth, async (req, res, next) => {
   try {
     await supabaseAdmin.auth.admin.signOut(req.accessToken, 'local');
@@ -151,7 +160,8 @@ router.post('/logout', requireAuth, async (req, res, next) => {
 });
 
 // POST /api/auth/forgot-password  { email }
-// Always 204, so the response does not reveal whether the email has an account.
+// ส่งอีเมลรีเซ็ตรหัสผ่านไปยังผู้ใช้
+// ตอบ 204 เสมอ เพื่อไม่ให้รู้ว่าอีเมลนี้มีบัญชีอยู่หรือเปล่า
 router.post('/forgot-password', async (req, res) => {
   const email = str(req.body?.email).trim().toLowerCase();
   if (!EMAIL_RE.test(email)) {
@@ -168,7 +178,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // POST /api/auth/reset-password  { password }
-// Authorization: Bearer <access token from the reset link>
+// ตั้งรหัสผ่านใหม่ โดยใช้ access token จากลิงก์ในอีเมลรีเซ็ต (Authorization: Bearer <token>)
 router.post('/reset-password', requireAuth, async (req, res) => {
   const password = str(req.body?.password);
   if (password.length < 8) {

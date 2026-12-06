@@ -1,3 +1,4 @@
+// รันเซิร์ฟเวอร์ในเครื่อง (npm run dev / npm start): โหลด .env, เปิดพอร์ต แล้วเช็กว่าฐานข้อมูลพร้อมหรือยัง
 import 'dotenv/config';
 import { config } from './config.js';
 import app, { databaseProblem } from './app.js';

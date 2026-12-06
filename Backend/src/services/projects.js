@@ -1,3 +1,4 @@
+// ตัวช่วยเกี่ยวกับโปรเจกต์และสมาชิก
 import { supabaseAdmin } from '../lib/supabase.js';
 import { must, unique } from '../lib/db.js';
 import { todayISO } from '../lib/dates.js';
@@ -6,11 +7,12 @@ import { badRequest } from '../lib/httpError.js';
 import { PROJECT_COLUMNS, toMembers } from './serialize.js';
 import { summarizeProject } from './stats.js';
 
-/** The projects a user belongs to: [{ project_id, role }]. */
+// โปรเจกต์ที่ผู้ใช้เป็นสมาชิก: [{ project_id, role }]
 export async function listMemberships(userId) {
   return must(await supabaseAdmin.from('project_members').select('project_id, role').eq('user_id', userId));
 }
 
+// สมาชิกทั้งหมดของโปรเจกต์
 export async function listMemberRows(projectId) {
   return must(
     await supabaseAdmin.from('project_members').select('project_id, user_id, role, joined_at').eq('project_id', projectId),
@@ -29,7 +31,7 @@ export async function isMember(projectId, userId) {
   return Boolean(row);
 }
 
-/** Throws 400 unless every id is a member of the project. */
+// ตอบ 400 ถ้ามี id ไหนไม่ได้เป็นสมาชิกของโปรเจกต์
 export async function assertMembers(projectId, userIds, message, field) {
   const wanted = unique(userIds);
   if (!wanted.length) return;
@@ -39,6 +41,7 @@ export async function assertMembers(projectId, userIds, message, field) {
   if (rows.length !== wanted.length) throw badRequest(message, field);
 }
 
+// id ของ PM ทุกคนในโปรเจกต์ (ใช้ส่งแจ้งเตือนหา PM)
 export async function pmIds(projectId) {
   const rows = must(
     await supabaseAdmin.from('project_members').select('user_id').eq('project_id', projectId).eq('role', 'pm'),
@@ -46,7 +49,7 @@ export async function pmIds(projectId) {
   return rows.map((r) => r.user_id);
 }
 
-/** Builds ProjectSummary objects for the given memberships. */
+// สร้างข้อมูลสรุปของหลายโปรเจกต์ ดึงข้อมูลรอบเดียวแล้วแยกตามโปรเจกต์
 export async function buildSummaries(memberships, today = todayISO()) {
   const ids = unique(memberships.map((m) => m.project_id));
   if (!ids.length) return [];
@@ -77,6 +80,7 @@ export async function buildSummaries(memberships, today = todayISO()) {
   );
 }
 
+// รวมข้อมูลโปรเจกต์ บทบาทของเรา สถิติ และสมาชิกไว้ในก้อนเดียว
 export function toProjectSummary(p, { role, tasks, milestones, members, today }) {
   return {
     id: p.id,

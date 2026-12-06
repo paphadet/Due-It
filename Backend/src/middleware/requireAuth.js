@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../lib/supabase.js';
 
-/** Verifies the Supabase access token in `Authorization: Bearer <token>`. */
+// middleware: ตรวจ access token ของ Supabase จาก header Authorization: Bearer <token>
+// ผ่านแล้วจะมี req.user และ req.accessToken ให้ route ถัดไปใช้
 export async function requireAuth(req, res, next) {
   const header = req.get('authorization') ?? '';
   const [scheme, token] = header.split(' ');

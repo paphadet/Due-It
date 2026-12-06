@@ -10,7 +10,7 @@ import { generateReminders } from '../services/notifications.js';
 import { INVITATION_COLUMNS, invitationState } from '../services/invitations.js';
 import { projectRef } from '../services/serialize.js';
 
-// Mounted at /api/notifications
+// เส้นทาง /api/notifications: แจ้งเตือนของผู้ใช้
 const router = Router();
 
 const listSchema = z.object({
@@ -19,9 +19,11 @@ const listSchema = z.object({
   before: isoDateTime.optional(),
 });
 
-// GET /  ?unreadOnly=true &limit=30 &before=<createdAt of the last item>
+// GET / — รายการแจ้งเตือน ล่าสุดขึ้นก่อน
+// ?unreadOnly=true &limit=30 &before=<createdAt ของรายการสุดท้าย> (ใช้โหลดหน้าถัดไป)
 router.get('/', async (req, res) => {
   const q = parse(listSchema, req.query);
+  // สร้างแจ้งเตือนงานใกล้ครบกำหนด/เลยกำหนดก่อน แล้วค่อยดึงรายการ
   await generateReminders(req.user.id);
 
   let query = supabaseAdmin
@@ -29,7 +31,7 @@ router.get('/', async (req, res) => {
     .select('id, actor_id, type, project_id, task_id, meeting_id, invitation_id, message, read_at, created_at')
     .eq('user_id', req.user.id)
     .order('created_at', { ascending: false })
-    .limit(q.limit + 1);
+    .limit(q.limit + 1); // ดึงเกินมา 1 รายการ เพื่อดูว่ายังมีหน้าถัดไปไหม
   if (q.unreadOnly === 'true') query = query.is('read_at', null);
   if (q.before) query = query.lt('created_at', q.before);
   const rows = must(await query);
@@ -69,7 +71,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-// GET /unread-count — for the badge in the sidebar
+// GET /unread-count — จำนวนที่ยังไม่อ่าน สำหรับตัวเลขบนแถบด้านข้าง
 router.get('/unread-count', async (req, res) => {
   await generateReminders(req.user.id);
   const { count, error } = await supabaseAdmin
@@ -81,6 +83,7 @@ router.get('/unread-count', async (req, res) => {
   res.json({ count: count ?? 0 });
 });
 
+// POST /read-all — ทำเครื่องหมายว่าอ่านทั้งหมดแล้ว
 router.post('/read-all', async (req, res) => {
   must(
     await supabaseAdmin
@@ -92,6 +95,7 @@ router.post('/read-all', async (req, res) => {
   res.status(204).end();
 });
 
+// POST /:id/read — ทำเครื่องหมายว่าอ่านแจ้งเตือนนี้แล้ว
 router.post('/:id/read', async (req, res) => {
   assertUuid(req.params.id, 'Notification');
   const rows = must(
@@ -103,6 +107,7 @@ router.post('/:id/read', async (req, res) => {
       .is('read_at', null)
       .select('id'),
   );
+  // ไม่มีแถวถูกอัปเดต: อาจอ่านไปแล้ว หรือไม่มีแจ้งเตือนนี้จริงๆ
   if (!rows.length) {
     const exists = must(
       await supabaseAdmin.from('notifications').select('id').eq('user_id', req.user.id).eq('id', req.params.id).maybeSingle(),

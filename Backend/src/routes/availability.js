@@ -10,9 +10,10 @@ import { assertUuid, requirePm } from '../middleware/projectAccess.js';
 import { listMemberRows } from '../services/projects.js';
 import { toMembers } from '../services/serialize.js';
 
-// Mounted at /api/projects/:projectId — serves /availability and /notes.
+// ปฏิทินทีมของโปรเจกต์ (/api/projects/:projectId): วันหยุดของสมาชิก (/availability) และโน้ตของ PM (/notes)
 const router = Router({ mergeParams: true });
 
+// แปลงแถวโน้ตเป็นรูปแบบ API
 const toNote = (row, profiles) => ({
   id: row.id,
   day: row.day,
@@ -21,7 +22,7 @@ const toNote = (row, profiles) => ({
   createdAt: row.created_at,
 });
 
-// GET /availability?month=2026-09 — the team grid for one month
+// GET /availability?month=2026-09 — ตารางวันหยุดของทั้งทีมในเดือนนั้น พร้อมโน้ตบนปฏิทิน
 router.get('/availability', async (req, res) => {
   const today = todayISO();
   const m = parse(z.object({ month: month.default(today.slice(0, 7)) }), req.query).month;
@@ -54,7 +55,7 @@ router.get('/availability', async (req, res) => {
   });
 });
 
-// PUT /availability/me  { date, off } — everyone edits only their own row
+// PUT /availability/me  { date, off } — ตั้ง/ยกเลิกวันหยุด แต่ละคนแก้ได้แค่ของตัวเอง
 router.put('/availability/me', async (req, res) => {
   const body = parse(z.object({ date: isoDate, off: z.boolean({ error: 'off must be true or false.' }) }), req.body);
   const key = { project_id: req.project.id, user_id: req.user.id, day: body.date };
@@ -73,7 +74,7 @@ router.put('/availability/me', async (req, res) => {
   res.json({ date: body.date, off: body.off });
 });
 
-// POST /notes  { note, day? } — PM pins a note; no day = a general note
+// POST /notes  { note, day? } — PM ปักโน้ตบนปฏิทิน ถ้าไม่ระบุวันจะเป็นโน้ตทั่วไป
 router.post('/notes', requirePm, async (req, res) => {
   const body = parse(
     z.object({
@@ -92,7 +93,7 @@ router.post('/notes', requirePm, async (req, res) => {
   res.status(201).json(toNote(row, await findProfilesByIds([row.created_by])));
 });
 
-// DELETE /notes/:noteId — PM only
+// DELETE /notes/:noteId — ลบโน้ต (PM เท่านั้น)
 router.delete('/notes/:noteId', requirePm, async (req, res) => {
   assertUuid(req.params.noteId, 'Note');
   const deleted = must(

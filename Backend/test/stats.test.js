@@ -1,3 +1,4 @@
+// เทสต์ฟังก์ชันวันที่ และการคำนวณสถิติใน services/stats.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, diffDays, durationDays, eachDay, localDate, monthBounds } from '../src/lib/dates.js';
@@ -17,11 +18,11 @@ const task = (status, due_date = null, milestone_id = null) => ({ status, due_da
 test('date helpers', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(diffDays('2026-12-31', '2026-12-01'), 30);
-  assert.equal(durationDays('2026-09-01', '2026-09-18'), 18); // matches the Figma milestone table
+  assert.equal(durationDays('2026-09-01', '2026-09-18'), 18); // ตรงกับตาราง milestone ใน Figma
   assert.equal(durationDays('2026-09-14', '2026-10-09'), 26);
   assert.deepEqual(monthBounds('2026-02'), { from: '2026-02-01', to: '2026-02-28' });
   assert.equal(eachDay('2026-09-01', '2026-09-30').length, 30);
-  // 23:30 UTC is already the next day in Bangkok
+  // 23:30 UTC ที่กรุงเทพฯ เป็นวันถัดไปแล้ว
   assert.equal(localDate('2026-12-04T23:30:00Z', 'Asia/Bangkok'), '2026-12-05');
 });
 
@@ -42,8 +43,8 @@ test('expected progress follows the calendar', () => {
 test('health: on track, at risk, delayed', () => {
   const base = { project, status: 'in_progress', milestones: [], today: TODAY };
   assert.equal(projectHealth({ ...base, progress: 20, expected: 20, overdue: 0 }), 'on_track');
-  assert.equal(projectHealth({ ...base, progress: 20, expected: 34, overdue: 0 }), 'on_track'); // 14 points behind
-  assert.equal(projectHealth({ ...base, progress: 20, expected: 36, overdue: 0 }), 'at_risk'); // 16 points behind
+  assert.equal(projectHealth({ ...base, progress: 20, expected: 34, overdue: 0 }), 'on_track'); // ช้ากว่าแผน 14 จุด
+  assert.equal(projectHealth({ ...base, progress: 20, expected: 36, overdue: 0 }), 'at_risk'); // ช้ากว่าแผน 16 จุด
   assert.equal(projectHealth({ ...base, progress: 90, expected: 20, overdue: 1 }), 'at_risk');
   assert.equal(
     projectHealth({ ...base, progress: 90, expected: 20, overdue: 0, milestones: [{ status: 'in_progress', end_date: '2026-09-20' }] }),

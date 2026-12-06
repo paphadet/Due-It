@@ -1,13 +1,12 @@
+// สร้างแจ้งเตือนในแอป ทั้งแบบเกิดจากการกระทำของคน และแบบเตือนกำหนดส่ง
 import { supabaseAdmin } from '../lib/supabase.js';
 import { must, unique } from '../lib/db.js';
 import { addDays, formatDate, todayISO } from '../lib/dates.js';
 import { displayName, findProfilesByIds } from '../lib/profiles.js';
 import { OPEN_STATUSES } from './stats.js';
 
-/**
- * Creates one notification per recipient. The actor never notifies
- * themselves. Failures are logged and never break the request.
- */
+// สร้างแจ้งเตือนให้ผู้รับทีละคน (คนที่ทำเองจะไม่ได้แจ้งเตือน)
+// ถ้าบันทึกไม่สำเร็จจะแค่ log ไว้ ไม่ทำให้ request ล้ม
 export async function notify(recipientIds, { actorId = null, type, projectId, taskId, meetingId, invitationId, message }) {
   const ids = unique(recipientIds).filter((id) => id !== actorId);
   if (!ids.length) return;
@@ -25,8 +24,8 @@ export async function notify(recipientIds, { actorId = null, type, projectId, ta
   if (error) console.error('Could not create notifications:', error.message);
 }
 
-// Due-soon and overdue reminders are created when the user looks at their
-// notifications, so no scheduled job is needed. dedupe_key stops repeats.
+// แจ้งเตือนงานใกล้ครบกำหนด/เลยกำหนด จะถูกสร้างตอนผู้ใช้เปิดดูแจ้งเตือน จึงไม่ต้องมี scheduled job
+// dedupe_key กันไม่ให้สร้างซ้ำ และแต่ละคนจะถูกเช็กอย่างมากทุก 5 นาที
 const lastReminderRun = new Map();
 const REMINDER_INTERVAL_MS = 5 * 60_000;
 
@@ -55,6 +54,8 @@ export async function generateReminders(userId) {
     const today = todayISO();
     const tomorrow = addDays(today, 1);
 
+    // mine = งานของเราที่ครบกำหนดภายในพรุ่งนี้ (รวมที่เลยกำหนดแล้ว)
+    // managed = งานที่เลยกำหนดของคนอื่น ในโปรเจกต์ที่เราเป็น PM
     const [mine, managed] = await Promise.all([
       supabaseAdmin
         .from('tasks')
@@ -112,6 +113,7 @@ export async function generateReminders(userId) {
       if (error) throw error;
     }
   } catch (err) {
+    // ล้มเหลวก็ลบเวลาที่จำไว้ ครั้งหน้าจะได้ลองใหม่
     lastReminderRun.delete(userId);
     console.error('Could not create reminders:', err.message ?? err);
   }

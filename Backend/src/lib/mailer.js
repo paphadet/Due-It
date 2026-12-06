@@ -1,14 +1,16 @@
+// ส่งอีเมลผ่าน SMTP ด้วย nodemailer (ตอนนี้ใช้ส่งอีเมลคำเชิญเข้าโปรเจกต์อย่างเดียว)
+// อีเมลยืนยันตอนสมัครและอีเมลรีเซ็ตรหัสผ่าน Supabase Auth ส่งเอง ไม่ได้ผ่านไฟล์นี้
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 
 const { host, port, user, pass } = config.smtp;
 
-// Without SMTP settings, emails are printed to the console instead so the
-// invitation link can still be copied during development.
+// ถ้าไม่ได้ตั้งค่า SMTP อีเมลจะถูกพิมพ์ออกทาง console แทน
+// ตอนพัฒนาจะได้ยังคัดลอกลิงก์คำเชิญไปใช้ได้
 const transporter =
   host && user ? nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } }) : null;
 
-/** Sends an email. Resolves true if it was sent, false if only logged. */
+// ส่งอีเมล คืน true ถ้าส่งจริง หรือ false ถ้าแค่พิมพ์ลง console
 export async function sendMail({ to, subject, text, html }) {
   if (!transporter) {
     const body = text.replace(/^/gm, '    ');
@@ -19,6 +21,7 @@ export async function sendMail({ to, subject, text, html }) {
   return true;
 }
 
+// กันอักขระพิเศษก่อนใส่ข้อความลงใน HTML ของอีเมล
 export function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')

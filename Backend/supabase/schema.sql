@@ -1,18 +1,19 @@
 -- =====================================================================
--- DueIt database schema
--- Run the whole file in Supabase → SQL Editor. It is safe to run again:
--- every statement is idempotent.
+-- โครงสร้างฐานข้อมูลของ DueIt
+-- รันทั้งไฟล์ใน Supabase → SQL Editor รันซ้ำได้อย่างปลอดภัย
+-- เพราะทุกคำสั่งเขียนให้รันซ้ำแล้วได้ผลเหมือนเดิม
 --
--- All tables have Row Level Security turned on with no policies for the
--- anon/authenticated roles, so only the Backend (secret key) can read or
--- write them. Authorization rules live in the Express middleware.
+-- ทุกตารางเปิด Row Level Security ไว้ โดยไม่มี policy ให้ role anon/authenticated
+-- (ยกเว้นให้อ่านโปรไฟล์ของตัวเอง) จึงมีแค่ Backend ที่ใช้ secret key ที่อ่าน/เขียนได้
+-- ส่วนการเช็กสิทธิ์อยู่ใน middleware ของ Express
 --
--- The SAMPLE DATA section at the bottom creates demo accounts and
--- projects. Delete that section before running this on a real project.
+-- ส่วน SAMPLE DATA ด้านล่างสุดจะสร้างบัญชีและโปรเจกต์ตัวอย่าง
+-- ลบส่วนนั้นออกก่อนรันกับโปรเจกต์จริง
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;
 
+-- ฟังก์ชันสำหรับ trigger: อัปเดต updated_at ให้อัตโนมัติทุกครั้งที่แก้แถว
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -24,7 +25,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- profiles: one row per auth.users row
+-- profiles: โปรไฟล์ผู้ใช้ หนึ่งแถวต่อหนึ่งบัญชีใน auth.users
 -- ---------------------------------------------------------------------
 create table if not exists public.profiles (
   id           uuid primary key references auth.users (id) on delete cascade,
@@ -34,6 +35,7 @@ create table if not exists public.profiles (
   created_at   timestamptz not null default now()
 );
 
+-- คอลัมน์ที่เพิ่มเข้ามาทีหลัง (เขียนแบบนี้เพื่อให้รันซ้ำกับฐานข้อมูลเดิมได้)
 alter table public.profiles add column if not exists display_name text;
 alter table public.profiles add column if not exists job_title    text;
 alter table public.profiles add column if not exists avatar_emoji text;
@@ -56,9 +58,8 @@ create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
 
--- Create the profile row when Supabase Auth creates a user (email sign-up
--- or the sample data below). Usernames must be unique, so a name taken from
--- an email address gets a number suffix.
+-- สร้างแถวโปรไฟล์อัตโนมัติเมื่อ Supabase Auth สร้างผู้ใช้ใหม่ (สมัครด้วยอีเมล หรือข้อมูลตัวอย่างด้านล่าง)
+-- username ห้ามซ้ำ ถ้าชื่อที่ได้จากอีเมลซ้ำกับคนอื่นจะต่อท้ายด้วยตัวเลข
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -109,7 +110,7 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- ---------------------------------------------------------------------
--- projects and team
+-- โปรเจกต์และสมาชิกในทีม
 -- ---------------------------------------------------------------------
 create table if not exists public.projects (
   id           uuid primary key default gen_random_uuid(),
@@ -134,15 +135,15 @@ create table if not exists public.project_members (
 );
 create index if not exists project_members_user_idx on public.project_members (user_id);
 
--- Members join by accepting an invitation (email link or Notifications page).
--- "Expired" is not stored: a pending invitation past expires_at is expired.
+-- สมาชิกเข้าโปรเจกต์ด้วยการตอบรับคำเชิญ (จากลิงก์ในอีเมลหรือหน้า Notifications)
+-- ไม่ได้เก็บสถานะ "หมดอายุ" ไว้ คำเชิญที่ยัง pending แต่เลย expires_at ถือว่าหมดอายุ
 create table if not exists public.project_invitations (
   id           uuid primary key default gen_random_uuid(),
   project_id   uuid not null references public.projects (id) on delete cascade,
   invitee_id   uuid not null references public.profiles (id) on delete cascade,
   email        text not null,
   invited_by   uuid references public.profiles (id) on delete set null,
-  token_hash   text not null unique,            -- sha256 hex of the token in the email link
+  token_hash   text not null unique,            -- hash แบบ sha256 (hex) ของ token ในลิงก์อีเมล
   status       text not null default 'pending'
                check (status in ('pending', 'accepted', 'declined', 'cancelled')),
   expires_at   timestamptz not null default now() + interval '7 days',
@@ -155,7 +156,7 @@ create index if not exists project_invitations_invitee_idx
   on public.project_invitations (invitee_id, status);
 
 -- ---------------------------------------------------------------------
--- milestones and tasks
+-- milestone และ task
 -- ---------------------------------------------------------------------
 create table if not exists public.milestones (
   id                uuid primary key default gen_random_uuid(),
@@ -186,7 +187,7 @@ create table if not exists public.tasks (
                check (status in ('todo', 'in_progress', 'review', 'done', 'cancelled')),
   priority     text not null default 'medium' check (priority in ('low', 'medium', 'high')),
   due_date     date,
-  position     double precision not null default 0,   -- order inside a Kanban column
+  position     double precision not null default 0,   -- ลำดับในคอลัมน์ Kanban
   completed_at timestamptz,
   created_by   uuid references public.profiles (id) on delete set null,
   created_at   timestamptz not null default now(),
@@ -198,12 +199,12 @@ create index if not exists tasks_milestone_idx on public.tasks (milestone_id);
 create index if not exists tasks_due_idx on public.tasks (due_date);
 
 -- ---------------------------------------------------------------------
--- meetings: a scheduled meeting and its minutes are the same row
+-- meetings: นัดประชุมและบันทึกการประชุมอยู่ในแถวเดียวกัน
 -- ---------------------------------------------------------------------
 create table if not exists public.meetings (
   id         uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects (id) on delete cascade,
-  title      text not null check (char_length(title) between 1 and 200),   -- "Agenda"
+  title      text not null check (char_length(title) between 1 and 200),   -- หัวข้อประชุม (Agenda)
   starts_at  timestamptz not null,
   ends_at    timestamptz not null,
   location   text check (char_length(location) <= 200),
@@ -230,13 +231,13 @@ create table if not exists public.meeting_action_items (
   description text not null check (char_length(description) between 1 and 300),
   owner_id    uuid references public.profiles (id) on delete set null,
   due_date    date,
-  task_id     uuid unique references public.tasks (id) on delete set null,   -- set by "Send as task"
+  task_id     uuid unique references public.tasks (id) on delete set null,   -- ใส่ค่าตอนกด "Send as task"
   created_at  timestamptz not null default now()
 );
 create index if not exists meeting_action_items_meeting_idx on public.meeting_action_items (meeting_id);
 
 -- ---------------------------------------------------------------------
--- team calendar: days off are per person and per project
+-- ปฏิทินทีม: วันหยุดแยกตามคนและตามโปรเจกต์
 -- ---------------------------------------------------------------------
 create table if not exists public.unavailable_days (
   project_id uuid not null references public.projects (id) on delete cascade,
@@ -246,8 +247,8 @@ create table if not exists public.unavailable_days (
   primary key (project_id, user_id, day)
 );
 
--- Notes the PM pins on the calendar. day = null is a general note,
--- e.g. "Every Saturday and Sunday is a day off".
+-- โน้ตที่ PM ปักไว้บนปฏิทิน ถ้า day = null คือโน้ตทั่วไป
+-- เช่น "หยุดทุกวันเสาร์และอาทิตย์"
 create table if not exists public.calendar_notes (
   id         uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects (id) on delete cascade,
@@ -259,11 +260,11 @@ create table if not exists public.calendar_notes (
 create index if not exists calendar_notes_project_idx on public.calendar_notes (project_id, day);
 
 -- ---------------------------------------------------------------------
--- notifications
+-- การแจ้งเตือน
 -- ---------------------------------------------------------------------
 create table if not exists public.notifications (
   id            uuid primary key default gen_random_uuid(),
-  user_id       uuid not null references public.profiles (id) on delete cascade,   -- recipient
+  user_id       uuid not null references public.profiles (id) on delete cascade,   -- ผู้รับแจ้งเตือน
   actor_id      uuid references public.profiles (id) on delete set null,
   type          text not null check (type in (
                   'project_invited', 'invitation_accepted', 'task_assigned',
@@ -275,14 +276,14 @@ create table if not exists public.notifications (
   invitation_id uuid references public.project_invitations (id) on delete cascade,
   message       text not null,
   read_at       timestamptz,
-  dedupe_key    text,             -- stops the same reminder being created twice
+  dedupe_key    text,             -- กันไม่ให้สร้างแจ้งเตือนเดิมซ้ำ
   created_at    timestamptz not null default now()
 );
 create unique index if not exists notifications_dedupe_idx on public.notifications (user_id, dedupe_key);
 create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
 
 -- ---------------------------------------------------------------------
--- updated_at triggers and RLS
+-- trigger อัปเดต updated_at และเปิด RLS ให้ทุกตาราง
 -- ---------------------------------------------------------------------
 do $$
 declare
@@ -307,18 +308,18 @@ $$;
 
 
 -- =====================================================================
--- SAMPLE DATA (demo only — delete this section for a real project)
+-- SAMPLE DATA: ข้อมูลตัวอย่างสำหรับเดโมเท่านั้น ลบส่วนนี้ออกถ้าเป็นโปรเจกต์จริง
 --
--- Demo accounts, all with the password  DueIt-demo-2026
---   chalisa@example.com   Chalisa K.  (Junior PM, PM of every project)
+-- บัญชีตัวอย่าง ทุกบัญชีใช้รหัสผ่าน  DueIt-demo-2026
+--   chalisa@example.com   Chalisa K.  (Junior PM เป็น PM ของทุกโปรเจกต์)
 --   pakin@example.com     nicha@example.com      thanakorn@example.com
 --   pimchanok@example.com kritsada@example.com   onpreeya@example.com
 --
--- Dates are relative to the day you run this, so the dashboards always
--- show work in progress. Fixed ids make re-running it a no-op.
+-- วันที่ทั้งหมดนับจากวันที่รันไฟล์นี้ dashboard จึงมีงานที่กำลังทำอยู่เสมอ
+-- ทุกแถวใช้ id ตายตัว รันซ้ำจึงไม่เพิ่มข้อมูลซ้ำ
 -- =====================================================================
 
--- Accounts. The on_auth_user_created trigger creates their profiles.
+-- บัญชีผู้ใช้ (trigger on_auth_user_created จะสร้างโปรไฟล์ให้เอง)
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -342,6 +343,7 @@ from (values
 ) as u(id, email, username, display_name, job_title, avatar_emoji)
 on conflict (id) do nothing;
 
+-- identity แบบอีเมล เพื่อให้บัญชีตัวอย่างล็อกอินด้วยอีเมลได้
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
 select u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
        'email', now(), now(), now()
@@ -349,7 +351,7 @@ from auth.users u
 where u.id::text like 'aaaaaaaa-0000-4000-8000-%'
 on conflict (provider_id, provider) do nothing;
 
--- Projects
+-- โปรเจกต์
 insert into public.projects (id, name, short_name, client, start_date, end_date, completed_at, created_by)
 select p.id::uuid, p.name, p.short_name, p.client, current_date + p.s, current_date + p.e,
        case when p.done then now() - interval '28 days' end,
@@ -364,7 +366,7 @@ from (values
 ) as p(id, name, short_name, client, s, e, done)
 on conflict (id) do nothing;
 
--- Team (user number → project number)
+-- สมาชิกทีม: (เลขโปรเจกต์, เลขผู้ใช้) ผู้ใช้หมายเลข 1 เป็น PM ส่วนคนอื่นเป็น member
 insert into public.project_members (project_id, user_id, role)
 select ('bbbbbbbb-0000-4000-8000-00000000000' || m.p)::uuid,
        ('aaaaaaaa-0000-4000-8000-00000000000' || m.u)::uuid,
@@ -379,7 +381,7 @@ from (values
 ) as m(p, u)
 on conflict do nothing;
 
--- Milestones: (id suffix, project, name, owner, start offset, end offset, status, note, updated by)
+-- Milestone: (ท้าย id, โปรเจกต์, ชื่อ, เจ้าของ, วันเริ่ม, วันจบ, สถานะ, โน้ต) วันนับ +/- จากวันนี้
 insert into public.milestones (id, project_id, name, owner_id, start_date, end_date, status,
                                status_note, status_updated_by, status_updated_at)
 select ('cccccccc-0000-4000-8000-0000000000' || m.id)::uuid,
@@ -415,7 +417,7 @@ from (values
 ) as m(id, p, name, owner, s, e, status, note)
 on conflict (id) do nothing;
 
--- Tasks: (id suffix, project, milestone suffix, title, assignee, status, priority, due offset, position)
+-- Task: (ท้าย id, โปรเจกต์, ท้าย id ของ milestone, ชื่องาน, ผู้รับผิดชอบ, สถานะ, ความสำคัญ, วันครบกำหนด, ลำดับในคอลัมน์)
 insert into public.tasks (id, project_id, milestone_id, title, assignee_id, status, priority,
                           due_date, position, completed_at, created_by)
 select ('dddddddd-0000-4000-8000-0000000000' || t.id)::uuid,
@@ -427,7 +429,7 @@ select ('dddddddd-0000-4000-8000-0000000000' || t.id)::uuid,
        case when t.status = 'done' then (current_date + t.due)::timestamptz end,
        'aaaaaaaa-0000-4000-8000-000000000001'
 from (values
-  -- Voter Application
+  -- โปรเจกต์ Voter Application
   ('01', 1, '03', 'Test data transmission over MQTT',         6, 'todo',        'medium',  27, 1),
   ('02', 1, '04', 'REST API: Auth & Users',                   5, 'todo',        'medium',  28, 2),
   ('03', 1, '05', 'Login page component',                     4, 'todo',        'medium',  25, 3),
@@ -445,7 +447,7 @@ from (values
   ('15', 1, '02', 'Sitemap & user flow',                      3, 'done',        'medium',  -3, 5),
   ('16', 1, '05', 'SMS notifications',                        4, 'cancelled',   'low',     15, 1),
   ('17', 1, '02', 'Collect client feedback on wireframes',    3, 'todo',        'medium',  -1, 5),
-  -- Stroke Application
+  -- โปรเจกต์ Stroke Application
   ('21', 2, '11', 'Interview stroke unit nurses',             2, 'done',        'high',   -60, 1),
   ('22', 2, '11', 'Define FAST symptom checklist',            3, 'done',        'high',   -55, 2),
   ('23', 2, '12', 'App wireframes',                           3, 'done',        'medium', -40, 3),
@@ -456,7 +458,7 @@ from (values
   ('28', 2, '13', 'Get hospital API credentials',             6, 'todo',        'high',    -4, 1),
   ('29', 2, '12', 'Usability test with patients',             3, 'todo',        'medium',  -1, 2),
   ('30', 2, '14', 'Pilot rollout plan',                       2, 'todo',        'low',     35, 3),
-  -- JD Warehouse System
+  -- โปรเจกต์ JD Warehouse System
   ('41', 3, '21', 'Warehouse layout model',                   5, 'done',        'medium',-140, 1),
   ('42', 3, '21', 'Stock in/out API',                         5, 'done',        'high',  -110, 2),
   ('43', 3, '21', 'Inventory dashboard',                      5, 'done',        'medium', -95, 3),
@@ -467,11 +469,11 @@ from (values
   ('48', 3, '23', 'Migrate existing product data',            5, 'todo',        'high',    -6, 1),
   ('49', 3, '22', 'Integrate barcode scanners',               6, 'review',      'medium',  -4, 1),
   ('50', 3, '23', 'Nightly data backup job',                  7, 'todo',        'medium',   5, 2),
-  -- Campus Quest Game
+  -- โปรเจกต์ Campus Quest Game
   ('61', 4, '31', 'Write the game concept',                   3, 'todo',        'high',    20, 1),
   ('62', 4, '31', 'Pick an art style',                        3, 'todo',        'medium',  25, 2),
   ('63', 4, '32', 'Prototype movement controls',              4, 'todo',        'medium',  40, 3),
-  -- Student Tracker
+  -- โปรเจกต์ Student Tracker
   ('71', 5, '41', 'Gather registrar requirements',            2, 'done',        'high',   -35, 1),
   ('72', 5, '42', 'Data model for students',                  5, 'done',        'high',   -24, 2),
   ('73', 5, '42', 'QR check-in prototype',                    5, 'done',        'medium', -15, 3),
@@ -483,7 +485,7 @@ from (values
   ('79', 5, '43', 'Semester report',                          7, 'todo',        'medium',  45, 2),
   ('80', 5, '43', 'Load test',                                7, 'todo',        'medium',  55, 3),
   ('81', 5, '44', 'Admin training',                           2, 'todo',        'low',     70, 4),
-  -- Corporate Website
+  -- โปรเจกต์ Corporate Website
   ('91', 6, '51', 'Brand moodboard',                          3, 'done',        'medium',-190, 1),
   ('92', 6, '51', 'Homepage design',                          3, 'done',        'high',  -160, 2),
   ('93', 6, '52', 'CMS setup',                                4, 'done',        'medium', -90, 3),
@@ -491,7 +493,7 @@ from (values
 ) as t(id, p, m, title, who, status, priority, due, pos)
 on conflict (id) do nothing;
 
--- Meetings: (id suffix, project, title, day offset, start, end, location, link, summary, decisions)
+-- ประชุม: (ท้าย id, โปรเจกต์, หัวข้อ, วัน, เวลาเริ่ม, เวลาจบ, สถานที่, ลิงก์, สรุป, ข้อตัดสินใจ) วันนับ +/- จากวันนี้
 insert into public.meetings (id, project_id, title, starts_at, ends_at, location, link, summary, decisions, created_by)
 select ('eeeeeeee-0000-4000-8000-0000000000' || e.id)::uuid,
        ('bbbbbbbb-0000-4000-8000-00000000000' || e.p)::uuid,
@@ -516,6 +518,7 @@ from (values
 ) as e(id, p, title, day, t1, t2, location, link, summary, decisions)
 on conflict (id) do nothing;
 
+-- ผู้เข้าร่วมประชุม: (ท้าย id ของประชุม, เลขผู้ใช้)
 insert into public.meeting_attendees (meeting_id, user_id)
 select ('eeeeeeee-0000-4000-8000-0000000000' || a.m)::uuid,
        ('aaaaaaaa-0000-4000-8000-00000000000' || a.u)::uuid
@@ -529,6 +532,7 @@ from (values
 ) as a(m, u)
 on conflict do nothing;
 
+-- Action item จากที่ประชุม: (ท้าย id, ประชุม, รายละเอียด, เจ้าของ, วันครบกำหนด, task ที่สร้างแล้ว)
 insert into public.meeting_action_items (id, meeting_id, description, owner_id, due_date, task_id)
 select ('ffffffff-0000-4000-8000-0000000000' || i.id)::uuid,
        ('eeeeeeee-0000-4000-8000-0000000000' || i.m)::uuid,
@@ -547,11 +551,11 @@ from (values
 ) as i(id, m, description, who, due, task)
 on conflict (id) do nothing;
 
--- Days off on the Voter Application calendar
+-- วันหยุดในปฏิทินของโปรเจกต์ Voter Application
 insert into public.unavailable_days (project_id, user_id, day)
 select 'bbbbbbbb-0000-4000-8000-000000000001'::uuid, x.u::uuid, x.d
 from (
-  -- Pakin, Thanakorn and Kritsada do not work weekends this month and next
+  -- Pakin, Thanakorn และ Kritsada ไม่ทำงานวันเสาร์-อาทิตย์ ทั้งเดือนนี้และเดือนหน้า
   select u, d::date as d
   from unnest(array['aaaaaaaa-0000-4000-8000-000000000002',
                     'aaaaaaaa-0000-4000-8000-000000000004',
@@ -561,11 +565,13 @@ from (
                        interval '1 day') as d
   where extract(isodow from d) in (6, 7)
   union all
+  -- วันลาเพิ่มเติมของแต่ละคน: (เลขผู้ใช้, จำนวนวันนับจากวันนี้)
   select 'aaaaaaaa-0000-4000-8000-00000000000' || v.u, current_date + v.k
   from (values (2, 3), (3, 1), (3, 9), (4, 8), (5, -2), (5, 6), (6, 2), (7, 4), (7, 12)) as v(u, k)
 ) as x
 on conflict do nothing;
 
+-- โน้ตของ PM บนปฏิทิน
 insert into public.calendar_notes (id, project_id, day, note, created_by)
 values
   ('99999999-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000001', null,
@@ -576,8 +582,8 @@ values
    'Weekly sync moved to 9:00.', 'aaaaaaaa-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
--- A pending invitation: Onpreeya is invited to Campus Quest Game.
--- Its email link is /invitations/demo-invite-game
+-- คำเชิญที่ยังรอคำตอบ: เชิญ Onpreeya เข้าโปรเจกต์ Campus Quest Game
+-- ลิงก์ในอีเมลคือ /invitations/demo-invite-game
 insert into public.project_invitations (id, project_id, invitee_id, email, invited_by, token_hash, expires_at)
 values ('88888888-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000004',
         'aaaaaaaa-0000-4000-8000-000000000007', 'onpreeya@example.com',
@@ -585,6 +591,7 @@ values ('88888888-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-0000000
         encode(extensions.digest('demo-invite-game', 'sha256'), 'hex'), now() + interval '7 days')
 on conflict (id) do nothing;
 
+-- แจ้งเตือนตัวอย่าง
 insert into public.notifications (id, user_id, actor_id, type, project_id, task_id, invitation_id, message, created_at)
 values
   ('77777777-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000007',

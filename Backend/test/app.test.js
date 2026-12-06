@@ -1,7 +1,8 @@
+// เทสต์ HTTP ของแอป โดยไม่ต้องต่อ Supabase จริง
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The app needs Supabase settings to load; these tests never reach Supabase.
+// แอปต้องมีค่า Supabase ถึงจะโหลดได้ เลยใส่ค่าหลอกไว้ (เทสต์พวกนี้ไม่ได้เรียก Supabase จริง)
 process.env.SUPABASE_URL ||= 'http://127.0.0.1:9';
 process.env.SUPABASE_PUBLISHABLE_KEY ||= 'test';
 process.env.SUPABASE_SECRET_KEY ||= 'test';

@@ -8,10 +8,11 @@ import { id, parse } from '../lib/validate.js';
 import { assertUuid, requirePm } from '../middleware/projectAccess.js';
 import { INVITATION_COLUMNS, invitationState, inviteToProject, resendInvitation } from '../services/invitations.js';
 
-// Mounted at /api/projects/:projectId/invitations — PM only
+// เส้นทาง /api/projects/:projectId/invitations: จัดการคำเชิญของโปรเจกต์ (PM เท่านั้น)
 const router = Router({ mergeParams: true });
 router.use(requirePm);
 
+// แปลงแถวคำเชิญเป็นรูปแบบที่ส่งกลับใน API
 function toPendingInvitation(inv, profiles) {
   return {
     id: inv.id,
@@ -24,7 +25,7 @@ function toPendingInvitation(inv, profiles) {
   };
 }
 
-// GET / — invitations still waiting for an answer (expired ones included, to resend)
+// GET / — คำเชิญที่ยังรอคำตอบ (รวมที่หมดอายุแล้ว เพื่อให้กดส่งใหม่ได้)
 router.get('/', async (req, res) => {
   const rows = must(
     await supabaseAdmin
@@ -44,6 +45,7 @@ const inviteSchema = z.object({
 });
 
 // POST /  { userIds?, emails? } → { sent, errors }
+// เชิญคนเข้าโปรเจกต์ด้วย user id หรืออีเมล
 router.post('/', async (req, res) => {
   const body = parse(inviteSchema, req.body);
   if (!body.userIds.length && !body.emails.length) throw badRequest('Choose at least one person to invite.');
@@ -52,6 +54,7 @@ router.post('/', async (req, res) => {
   res.status(result.sent.length ? 201 : 200).json(result);
 });
 
+// หาคำเชิญที่ยังรอคำตอบ ถ้าตอบไปแล้วจะตอบ 409
 async function loadPending(req) {
   assertUuid(req.params.invitationId, 'Invitation');
   const inv = must(
@@ -67,7 +70,7 @@ async function loadPending(req) {
   return inv;
 }
 
-// POST /:invitationId/resend — new link, new 7-day expiry
+// POST /:invitationId/resend — ส่งใหม่ด้วยลิงก์ใหม่ และเริ่มนับอายุ 7 วันใหม่
 router.post('/:invitationId/resend', async (req, res) => {
   const inv = await loadPending(req);
   const inviter = await findProfileById(req.user.id);
@@ -76,7 +79,7 @@ router.post('/:invitationId/resend', async (req, res) => {
   res.json({ invitation: toPendingInvitation(invitation, profiles), emailed });
 });
 
-// DELETE /:invitationId — cancel
+// DELETE /:invitationId — ยกเลิกคำเชิญ
 router.delete('/:invitationId', async (req, res) => {
   const inv = await loadPending(req);
   must(

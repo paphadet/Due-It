@@ -12,9 +12,10 @@ import { notify } from '../services/notifications.js';
 import { hydrateTasks } from '../services/tasks.js';
 import { MILESTONE_COLUMNS, TASK_COLUMNS, toMilestone } from '../services/serialize.js';
 
-// Mounted at /api/projects/:projectId/milestones
+// เส้นทาง /api/projects/:projectId/milestones: จัดการ milestone ของโปรเจกต์
 const router = Router({ mergeParams: true });
 
+// ชื่อสถานะที่ใช้ในข้อความแจ้งเตือน
 const STATUS_LABELS = {
   not_started: 'Not started',
   in_progress: 'In progress',
@@ -23,6 +24,7 @@ const STATUS_LABELS = {
   blocked: 'Blocked',
 };
 
+// schema ตรวจข้อมูล milestone (วันจบต้องไม่ก่อนวันเริ่ม)
 const status = z.enum(MILESTONE_STATUSES, { error: 'Unknown status.' });
 const fields = {
   name: z.string().trim().min(1, 'Please enter a milestone name.').max(120, 'Name can be at most 120 characters.'),
@@ -37,6 +39,7 @@ const datesMessage = { error: 'End date must be on or after the start date.', pa
 const createSchema = z.object(fields).refine(datesInOrder, datesMessage);
 const updateSchema = z.object(fields).partial().refine(datesInOrder, datesMessage);
 
+// แปลงแถว milestone เป็นรูปแบบ API พร้อมความคืบหน้าจาก task
 async function serialize(rows, projectId) {
   const ids = rows.map((r) => r.id);
   const [tasks, profiles] = await Promise.all([
@@ -53,7 +56,7 @@ async function serialize(rows, projectId) {
   return rows.map((r) => toMilestone(r, { tasks, profiles }));
 }
 
-// GET /  ?include=tasks adds each milestone's tasks
+// GET / — รายการ milestone (ใส่ ?include=tasks เพื่อแนบ task ของแต่ละ milestone มาด้วย)
 router.get('/', async (req, res) => {
   const pid = req.project.id;
   const rows = must(
@@ -80,7 +83,7 @@ router.get('/', async (req, res) => {
   );
 });
 
-// POST / — PM only
+// POST / — สร้าง milestone (PM เท่านั้น)
 router.post('/', requirePm, async (req, res) => {
   const body = parse(createSchema, req.body);
   await assertMembers(req.project.id, [body.ownerId], 'The owner must be a member of this project.', 'ownerId');
@@ -106,6 +109,7 @@ router.post('/', requirePm, async (req, res) => {
   res.status(201).json(created);
 });
 
+// หา milestone ในโปรเจกต์นี้ ไม่เจอตอบ 404
 async function loadMilestone(req) {
   assertUuid(req.params.milestoneId, 'Milestone');
   const row = must(
@@ -120,7 +124,7 @@ async function loadMilestone(req) {
   return row;
 }
 
-// PATCH /:milestoneId — PM edits anything; the owner may only change status and note
+// PATCH /:milestoneId — PM แก้ได้ทุกอย่าง ส่วนเจ้าของ milestone แก้ได้แค่สถานะและโน้ต
 router.patch('/:milestoneId', async (req, res) => {
   const current = await loadMilestone(req);
   const isOwner = current.owner_id === req.user.id;
@@ -146,6 +150,7 @@ router.patch('/:milestoneId', async (req, res) => {
   const noteChanged = body.statusNote !== undefined && body.statusNote !== current.status_note;
   if (body.status !== undefined) update.status = body.status;
   if (body.statusNote !== undefined) update.status_note = body.statusNote;
+  // จำว่าใครเปลี่ยนสถานะ/โน้ตล่าสุด และเมื่อไหร่
   if (statusChanged || noteChanged) {
     update.status_updated_by = req.user.id;
     update.status_updated_at = new Date().toISOString();
@@ -157,6 +162,7 @@ router.patch('/:milestoneId', async (req, res) => {
       )
     : current;
 
+  // ถ้าคนที่ไม่ใช่ PM เปลี่ยนสถานะ ให้แจ้ง PM
   if (statusChanged && !req.isPm) {
     const me = await findProfileById(req.user.id);
     const note = row.status_note ? `: ${row.status_note}` : '';
@@ -172,7 +178,7 @@ router.patch('/:milestoneId', async (req, res) => {
   res.json(updated);
 });
 
-// DELETE /:milestoneId — PM only; its tasks stay, without a milestone
+// DELETE /:milestoneId — ลบ milestone (PM เท่านั้น) task ข้างในยังอยู่ แค่ไม่มี milestone
 router.delete('/:milestoneId', requirePm, async (req, res) => {
   const row = await loadMilestone(req);
   must(await supabaseAdmin.from('milestones').delete().eq('id', row.id));

@@ -1,10 +1,11 @@
+// ตัวช่วยเกี่ยวกับ task ที่หลาย route ใช้ร่วมกัน
 import { supabaseAdmin } from '../lib/supabase.js';
 import { must, unique } from '../lib/db.js';
 import { todayISO } from '../lib/dates.js';
 import { findProfilesByIds } from '../lib/profiles.js';
 import { PROJECT_COLUMNS, TASK_COLUMNS, toTask } from './serialize.js';
 
-/** Turns task rows into API tasks with assignee, milestone (and project) filled in. */
+// แปลงแถว task เป็นรูปแบบ API พร้อมเติมข้อมูลผู้รับผิดชอบ, milestone (และโปรเจกต์ ถ้าขอ)
 export async function hydrateTasks(rows, { withProject = false, today = todayISO() } = {}) {
   if (!rows.length) return [];
   const milestoneIds = unique(rows.map((r) => r.milestone_id));
@@ -29,7 +30,7 @@ export async function getTaskRow(projectId, taskId) {
   );
 }
 
-/** Position for a card dropped at the bottom of a Kanban column. */
+// ตำแหน่งสำหรับการ์ดที่วางไว้ล่างสุดของคอลัมน์ Kanban
 export async function nextPosition(projectId, status) {
   const row = must(
     await supabaseAdmin
@@ -44,6 +45,7 @@ export async function nextPosition(projectId, status) {
   return (row?.position ?? 0) + 1;
 }
 
+// ชื่อสถานะที่ใช้ในข้อความแจ้งเตือน
 export const STATUS_LABELS = {
   todo: 'To Do',
   in_progress: 'In Progress',

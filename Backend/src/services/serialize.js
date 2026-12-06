@@ -2,8 +2,9 @@ import { durationDays } from '../lib/dates.js';
 import { toUserLite } from '../lib/profiles.js';
 import { isOverdue, milestoneProgress } from './stats.js';
 
-// Database rows (snake_case) → API shapes (camelCase).
+// แปลงแถวจากฐานข้อมูล (snake_case) เป็นรูปแบบที่ API ส่งกลับ (camelCase)
 
+// คอลัมน์ที่ select จากแต่ละตาราง
 export const PROJECT_COLUMNS =
   'id, name, short_name, client, start_date, end_date, completed_at, created_by, created_at';
 
@@ -23,7 +24,7 @@ export function toMember(profile, role) {
   return user ? { ...user, role } : null;
 }
 
-/** Members sorted PMs first, then by join date. */
+// รายชื่อสมาชิก เรียง PM ก่อน แล้วตามวันที่เข้าร่วม
 export function toMembers(memberRows, profiles) {
   return [...memberRows]
     .sort((a, b) => (a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'pm' ? -1 : 1))
@@ -52,6 +53,7 @@ export function toTask(row, { profiles, milestones, projects, today }) {
   };
 }
 
+// milestone พร้อมความคืบหน้าที่คิดจาก task
 export function toMilestone(row, { tasks, profiles }) {
   return {
     id: row.id,

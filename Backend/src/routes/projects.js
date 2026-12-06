@@ -1,3 +1,5 @@
+// เส้นทาง /api/projects: สร้าง/ดู/แก้/ลบโปรเจกต์ และข้อมูลหน้า Dashboard
+// และต่อเส้นทางย่อยของแต่ละโปรเจกต์ (สมาชิก, คำเชิญ, milestone, task, ประชุม, ปฏิทิน)
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -21,6 +23,7 @@ import availabilityRoutes from './availability.js';
 
 const router = Router();
 
+// schema ตรวจข้อมูลตอนสร้างและแก้ไขโปรเจกต์
 const name = z.string().trim().min(1, 'Please enter a project name.').max(120, 'Name can be at most 120 characters.');
 const shortName = z
   .string()
@@ -54,21 +57,25 @@ const updateSchema = z
   })
   .refine(datesInOrder, datesMessage);
 
+// ชื่อย่อเริ่มต้น = คำแรกของชื่อโปรเจกต์
 const defaultShortName = (projectName) => projectName.split(/\s+/)[0].slice(0, 16);
 
+// ข้อมูลสรุปของโปรเจกต์เดียว
 async function summaryOf(project, role) {
   const [summary] = await buildSummaries([{ project_id: project.id, role }]);
   return summary;
 }
 
-// GET /api/projects — my projects with stats, plus counts for the Home tiles
+// GET /api/projects
+// โปรเจกต์ทั้งหมดของเราพร้อมสถิติ และตัวเลขสำหรับการ์ดหน้า Home
 router.get('/', async (req, res) => {
   const items = await buildSummaries(await listMemberships(req.user.id));
   items.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name));
   res.json({ items, counts: countProjects(items) });
 });
 
-// POST /api/projects — the creator becomes PM; the chosen people get invitations
+// POST /api/projects
+// สร้างโปรเจกต์ใหม่: คนสร้างเป็น PM และส่งคำเชิญให้คนที่เลือกไว้
 router.post('/', async (req, res) => {
   const body = parse(createSchema, req.body);
   const project = must(
@@ -86,6 +93,7 @@ router.post('/', async (req, res) => {
       .single(),
   );
 
+  // ใส่คนสร้างเป็น PM ถ้าไม่สำเร็จให้ลบโปรเจกต์ทิ้ง จะได้ไม่มีโปรเจกต์ที่ไม่มีใครเข้าถึงได้
   const { error } = await supabaseAdmin
     .from('project_members')
     .insert({ project_id: project.id, user_id: req.user.id, role: 'pm' });
@@ -104,14 +112,16 @@ router.post('/', async (req, res) => {
   res.status(201).json({ project: await summaryOf(project, 'pm'), invitations });
 });
 
-// Everything below acts on one project the caller belongs to.
+// เส้นทางด้านล่างทำงานกับโปรเจกต์เดียว (loadProject เช็กก่อนว่าเราเป็นสมาชิก)
 const one = Router({ mergeParams: true });
 router.use('/:projectId', loadProject, one);
 
+// GET /api/projects/:projectId — ข้อมูลสรุปของโปรเจกต์
 one.get('/', async (req, res) => {
   res.json(await summaryOf(req.project, req.role));
 });
 
+// PATCH /api/projects/:projectId — แก้ไขโปรเจกต์ หรือทำเครื่องหมายว่าเสร็จแล้ว (PM เท่านั้น)
 one.patch('/', requirePm, async (req, res) => {
   const body = parse(updateSchema, req.body);
   const start = body.startDate ?? req.project.start_date;
@@ -132,12 +142,14 @@ one.patch('/', requirePm, async (req, res) => {
   res.json(await summaryOf(project, req.role));
 });
 
+// DELETE /api/projects/:projectId — ลบโปรเจกต์และข้อมูลทั้งหมดในโปรเจกต์ (PM เท่านั้น)
 one.delete('/', requirePm, async (req, res) => {
   must(await supabaseAdmin.from('projects').delete().eq('id', req.project.id));
   res.status(204).end();
 });
 
-// GET /api/projects/:id/dashboard — everything the Dashboard tab shows
+// GET /api/projects/:projectId/dashboard
+// ข้อมูลทั้งหมดของแท็บ Dashboard: สรุปโปรเจกต์, milestone, ภาระงานของแต่ละคน, ประชุมล่าสุด และงานใกล้ครบกำหนด
 one.get('/dashboard', async (req, res) => {
   const pid = req.project.id;
   const today = todayISO();
@@ -162,6 +174,7 @@ one.get('/dashboard', async (req, res) => {
   ]);
   const members = toMembers(memberRows, profiles);
 
+  // ประชุมล่าสุดที่เริ่มไปแล้ว พร้อมจำนวนผู้เข้าร่วม
   let latestMeeting = null;
   if (latest) {
     const { count, error } = await supabaseAdmin
@@ -179,6 +192,7 @@ one.get('/dashboard', async (req, res) => {
     };
   }
 
+  // จำนวนงานที่ยังไม่เสร็จของสมาชิกแต่ละคน
   const workload = memberRows
     .map((m) => ({
       user: toMember(profiles.get(m.user_id), m.role),
@@ -187,6 +201,7 @@ one.get('/dashboard', async (req, res) => {
     .filter((w) => w.user)
     .sort((a, b) => b.openTasks - a.openTasks || a.user.displayName.localeCompare(b.user.displayName));
 
+  // งานที่ยังไม่เสร็จที่ใกล้ครบกำหนดที่สุด 6 งาน
   const upcomingRows = tasks
     .filter((t) => isOpen(t) && t.due_date)
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
@@ -201,11 +216,12 @@ one.get('/dashboard', async (req, res) => {
   });
 });
 
+// เส้นทางย่อยของโปรเจกต์
 one.use('/members', memberRoutes);
 one.use('/invitations', projectInvitationRoutes);
 one.use('/milestones', milestoneRoutes);
 one.use('/tasks', taskRoutes);
 one.use('/meetings', meetingRoutes);
-one.use('/', availabilityRoutes); // /availability and /notes
+one.use('/', availabilityRoutes); // /availability และ /notes
 
 export default router;
