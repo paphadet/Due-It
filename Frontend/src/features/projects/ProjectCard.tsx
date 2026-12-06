@@ -44,8 +44,8 @@ export default function ProjectCard({ project }: { project: ProjectSummary }) {
             <p className="mb-1.5 text-right text-[13px] text-body">{project.progress}% of Task Done</p>
             <ProgressBar
               value={project.progress}
-              marker={project.status === 'in_progress' ? project.expectedProgress : undefined}
-              markerLabel={`Planned: ${project.expectedProgress}%`}
+              marker={50}
+              markerLabel="Halfway"
               label={`${project.name} progress`}
             />
           </div>

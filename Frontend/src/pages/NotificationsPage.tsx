@@ -102,11 +102,11 @@ export default function NotificationsPage() {
         }
       />
 
-      <div className="mb-6 flex gap-2" role="group" aria-label="Show">
-        <Chip size="sm" active={!unreadOnly} onClick={() => setUnreadOnly(false)}>
+      <div className="-mx-1 mb-6 flex gap-4 overflow-x-auto px-1 pb-1" role="group" aria-label="Show">
+        <Chip active={!unreadOnly} onClick={() => setUnreadOnly(false)}>
           All
         </Chip>
-        <Chip size="sm" active={unreadOnly} onClick={() => setUnreadOnly(true)}>
+        <Chip active={unreadOnly} onClick={() => setUnreadOnly(true)}>
           Unread
         </Chip>
       </div>

@@ -57,11 +57,11 @@ export default function MeetingsPage() {
         }
       />
 
-      <div className="mb-6 flex gap-2" role="group" aria-label="Which meetings">
-        <Chip size="sm" active={scope === 'upcoming'} onClick={() => setScope('upcoming')}>
+      <div className="-mx-1 mb-6 flex gap-4 overflow-x-auto px-1 pb-1" role="group" aria-label="Which meetings">
+        <Chip active={scope === 'upcoming'} onClick={() => setScope('upcoming')}>
           Upcoming
         </Chip>
-        <Chip size="sm" active={scope === 'past'} onClick={() => setScope('past')}>
+        <Chip active={scope === 'past'} onClick={() => setScope('past')}>
           Past
         </Chip>
       </div>

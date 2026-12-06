@@ -55,6 +55,13 @@
     cursor: pointer;
   }
 
+  /* iOS Safari gives time inputs an intrinsic min width, so in a narrow grid
+     column they spill past their track (New Meeting: Start/End Time). */
+  input[type='time'] {
+    min-width: 0;
+    appearance: none;
+  }
+
   :focus-visible {
     outline: 3px solid rgb(44 100 175 / 0.35);
     outline-offset: 2px;
@@ -79,7 +86,7 @@
     @apply mb-1 block text-base font-medium text-body;
   }
   .label-sm {
-    @apply mb-1 block text-[11px] font-semibold text-ink;
+    @apply mb-1 block text-[14px] font-semibold text-ink;
   }
 
   .card {

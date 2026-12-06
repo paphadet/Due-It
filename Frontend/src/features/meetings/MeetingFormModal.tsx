@@ -168,8 +168,10 @@ function MeetingForm({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-x-7 gap-y-4 sm:grid-cols-3">
-        <div>
+      {/* 4 tracks with the same gap as the 2-column rows: Date lines up with Project Name,
+          Start/End split the Agenda column, so every edge and gap matches the rows around it. */}
+      <div className="mt-4 grid grid-cols-2 gap-x-7 gap-y-4 sm:grid-cols-4">
+        <div className="col-span-2">
           <label className="label" htmlFor="meeting-date">
             Date
           </label>
