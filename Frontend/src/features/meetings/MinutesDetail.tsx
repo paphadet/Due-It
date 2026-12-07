@@ -4,12 +4,11 @@ import { Link } from 'react-router-dom';
 import { UserChip } from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
 import DateField from '../../components/ui/DateField';
-import Menu from '../../components/ui/Menu';
 import { ErrorState, Loading } from '../../components/ui/States';
 import { CheckIcon, EditIcon, LinkIcon, TrashIcon } from '../../components/icons';
 import { api } from '../../lib/api';
 import { formatDate, formatShortDate, formatTimeRange, localDate } from '../../lib/dates';
-import { confirm, errorMessage, toast } from '../../lib/feedback';
+import { errorMessage, toast } from '../../lib/feedback';
 import { invalidateProject, keys, queryClient } from '../../lib/queryClient';
 import type { ActionItem, Meeting, ProjectSummary } from '../../types/api';
 import MeetingFormModal from './MeetingFormModal';
@@ -18,27 +17,16 @@ interface MinutesDetailProps {
   project: ProjectSummary;
   isPm: boolean;
   meetingId: string;
-  onDeleted: () => void;
 }
 
-/** ฝั่งขวาของแท็บ Meeting Minutes: รายละเอียดประชุม สรุป ข้อตัดสินใจ และ action item */
-export default function MinutesDetail({ project, isPm, meetingId, onDeleted }: MinutesDetailProps) {
+/** ฝั่งขวาของแท็บ Meeting Minutes: รายละเอียดประชุม สรุป ข้อตัดสินใจ และ action item
+ *  แก้ไขได้อย่างเดียว ไม่มีปุ่มลบ เพื่อไม่ให้บันทึกการประชุมหายไปจากแท็บนี้ */
+export default function MinutesDetail({ project, isPm, meetingId }: MinutesDetailProps) {
   const key = keys.meeting(project.id, meetingId);
   const { data: meeting, isLoading, error, refetch } = useQuery({ queryKey: key, queryFn: () => api.meeting(project.id, meetingId) });
   const [editing, setEditing] = useState(false);
 
   const setMeeting = (m: Meeting) => queryClient.setQueryData(key, m);
-
-  const remove = useMutation({
-    mutationFn: () => api.deleteMeeting(project.id, meetingId),
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: key });
-      await invalidateProject(project.id);
-      toast.success('Meeting deleted.');
-      onDeleted();
-    },
-    onError: toast.error,
-  });
 
   if (isLoading) return <Loading />;
   if (error || !meeting) return <ErrorState error={error} onRetry={refetch} />;
@@ -62,26 +50,9 @@ export default function MinutesDetail({ project, isPm, meetingId, onDeleted }: M
             </a>
           )}
           {canEdit && (
-            <Menu
-              label="Meeting actions"
-              items={[
-                { label: 'Edit minutes', icon: <EditIcon size={16} />, onSelect: () => setEditing(true) },
-                {
-                  label: 'Delete meeting',
-                  icon: <TrashIcon size={16} />,
-                  danger: true,
-                  onSelect: async () => {
-                    const ok = await confirm({
-                      title: `Delete "${meeting.title}"?`,
-                      message: 'The minutes and action items will be deleted. Tasks already sent stay in the project.',
-                      confirmLabel: 'Delete',
-                      danger: true,
-                    });
-                    if (ok) remove.mutate();
-                  },
-                },
-              ]}
-            />
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <EditIcon size={15} /> Edit
+            </Button>
           )}
         </div>
       </header>

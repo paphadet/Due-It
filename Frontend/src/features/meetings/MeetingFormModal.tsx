@@ -18,7 +18,7 @@ interface MeetingFormModalProps {
   projectId?: string;
   /** ประชุมที่จะแก้ไข (ไม่ใส่ = สร้างใหม่) */
   meeting?: Meeting | null;
-  /** แสดงช่องสรุปและข้อตัดสินใจด้วย ("New Meeting Minutes") */
+  /** เปิดจากแท็บ Meeting Minutes (ใช้แค่ตั้งหัว modal) ช่องสรุปและข้อตัดสินใจแสดงทุกครั้งที่แก้ไขประชุม */
   withMinutes?: boolean;
   onSaved?: (meeting: Meeting) => void;
 }
@@ -26,14 +26,13 @@ interface MeetingFormModalProps {
 /** modal สร้าง/แก้ไขประชุม */
 export default function MeetingFormModal({ open, onClose, projectId, meeting, withMinutes = false, onSaved }: MeetingFormModalProps) {
   const [busy, setBusy] = useState(false);
-  const title = meeting ? (withMinutes ? 'Meeting Minutes' : 'Edit Meeting') : withMinutes ? 'New Meeting Minutes' : 'New Meeting';
+  const title = meeting ? (withMinutes ? 'Meeting Minutes' : 'Edit Meeting') : 'New Meeting';
   return (
     <Modal open={open} onClose={onClose} title={title} size="lg" busy={busy}>
       {open && (
         <MeetingForm
           projectId={projectId ?? meeting?.projectId}
           meeting={meeting ?? null}
-          withMinutes={withMinutes}
           onDone={onClose}
           onBusy={setBusy}
           onSaved={onSaved}
@@ -47,14 +46,12 @@ export default function MeetingFormModal({ open, onClose, projectId, meeting, wi
 function MeetingForm({
   projectId: fixedProjectId,
   meeting,
-  withMinutes,
   onDone,
   onBusy,
   onSaved,
 }: {
   projectId?: string;
   meeting: Meeting | null;
-  withMinutes: boolean;
   onDone: () => void;
   onBusy: (b: boolean) => void;
   onSaved?: (m: Meeting) => void;
@@ -118,7 +115,7 @@ function MeetingForm({
       link: link.trim() || null,
       attendeeIds,
     };
-    if (withMinutes || meeting) {
+    if (meeting) {
       body.summary = summary.trim() || null;
       body.decisions = decisions
         .split('\n')
@@ -257,7 +254,7 @@ function MeetingForm({
         )}
       </fieldset>
 
-      {(withMinutes || meeting) && (
+      {meeting && (
         <div className="mt-6 space-y-4">
           <div>
             <label className="label" htmlFor="meeting-summary">
