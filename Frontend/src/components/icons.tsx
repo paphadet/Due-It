@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 // ไอคอนเส้นตามชุดไอคอนใน Figma (boxicons / bootstrap / fluent / iconoir)
 // แบบ filled ใช้กับเมนูที่กำลังเลือกอยู่ใน sidebar
@@ -64,16 +64,40 @@ export const MeetingIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) 
   </Svg>
 );
 
-export const BellIcon = ({ filled, dot = true, ...p }: IconProps & { filled?: boolean; dot?: boolean }) => (
-  <Svg {...p}>
-    <path
-      d="M6 16.5V11a6 6 0 0 1 8.2-5.6M18 11v5.5l1.5 1.5h-15L6 16.5"
-      fill={filled ? 'currentColor' : 'none'}
-    />
-    <path d="M10 20.5a2 2 0 0 0 4 0" />
-    {dot && <circle cx="18" cy="6" r="2.6" fill={filled ? 'currentColor' : 'none'} />}
-  </Svg>
-);
+export const BellIcon = ({ filled, dot = true, ...p }: IconProps & { filled?: boolean; dot?: boolean }) => {
+  // id ของ mask ต้องไม่ซ้ำกันในหน้า และตัดอักขระพิเศษออกเพื่อให้ใช้ใน url(#...) ได้ทุกเบราว์เซอร์
+  const maskId = `bell-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  if (filled) {
+    // แบบ filled ต้องใช้ path ปิดของระฆังทั้งใบ (path เปิดสองท่อนของแบบเส้น พอใส่ fill
+    // เบราว์เซอร์จะปิดด้วยเส้นตรงจนรูปเพี้ยน) แล้วใช้ mask เจาะช่องรอบจุดแจ้งเตือน
+    return (
+      <Svg {...p}>
+        {dot && (
+          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <rect width="24" height="24" fill="#fff" stroke="none" />
+            <circle cx="18" cy="6" r="4.5" fill="#000" stroke="none" />
+          </mask>
+        )}
+        <path
+          d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"
+          fill="currentColor"
+          mask={dot ? `url(#${maskId})` : undefined}
+        />
+        <path d="M10 20.5a2 2 0 0 0 4 0" />
+        {dot && <circle cx="18" cy="6" r="3.2" fill="currentColor" stroke="none" />}
+      </Svg>
+    );
+  }
+
+  return (
+    <Svg {...p}>
+      <path d="M6 16.5V11a6 6 0 0 1 8.2-5.6M18 11v5.5l1.5 1.5h-15L6 16.5" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+      {dot && <circle cx="18" cy="6" r="2.6" />}
+    </Svg>
+  );
+};
 
 export const PlusIcon = (p: IconProps) => (
   <Svg {...p}>
