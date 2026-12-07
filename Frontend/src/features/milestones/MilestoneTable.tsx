@@ -16,7 +16,7 @@ import type { Milestone, MilestoneStatus, ProjectSummary } from '../../types/api
 import { useUser } from '../auth/AuthContext';
 import { MilestoneEditModal, StatusUpdateModal } from './MilestoneModals';
 
-/** "Milestone table": expandable rows with the tasks inside each milestone. */
+/** ตาราง milestone: กดขยายแต่ละแถวเพื่อดู task ข้างใน */
 export default function MilestoneTable({ project, isPm, milestones }: { project: ProjectSummary; isPm: boolean; milestones: Milestone[] }) {
   const me = useUser();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());

@@ -1,3 +1,4 @@
+// กำหนดเส้นทาง (route) ทั้งหมดของแอป และแยกหน้าที่ต้องล็อกอิน / ไม่ต้องล็อกอิน
 import { lazy, Suspense } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
@@ -5,7 +6,7 @@ import { buttonClass } from './components/ui/Button';
 import { EmptyState, Spinner } from './components/ui/States';
 import { useAuth } from './features/auth/AuthContext';
 
-// Pages load on demand, so the sign-in screen does not download the whole app.
+// โหลดแต่ละหน้าเมื่อเปิดใช้จริง หน้าล็อกอินจะได้ไม่ต้องโหลดทั้งแอป
 const HomePage = lazy(() => import('./pages/HomePage'));
 const InvitationPage = lazy(() => import('./pages/InvitationPage'));
 const MeetingsPage = lazy(() => import('./pages/MeetingsPage'));
@@ -23,6 +24,7 @@ const MinutesTab = lazy(() => import('./pages/project/MinutesTab'));
 const ProjectLayout = lazy(() => import('./pages/project/ProjectLayout'));
 const TasksTab = lazy(() => import('./pages/project/TasksTab'));
 
+// ตัวโหลดเต็มจอ ระหว่างเช็กการล็อกอินหรือโหลดหน้า
 function FullScreenSpinner() {
   return (
     <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Loading">
@@ -31,7 +33,7 @@ function FullScreenSpinner() {
   );
 }
 
-/** Signed-in pages. Remembers where the user was going (e.g. an invitation link). */
+/** หน้าที่ต้องล็อกอินก่อน ถ้ายังไม่ล็อกอินจะพาไปหน้า Sign in และจำไว้ว่าจะไปหน้าไหนต่อ (เช่น ลิงก์คำเชิญ) */
 function Protected() {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -40,7 +42,7 @@ function Protected() {
   return <Outlet />;
 }
 
-/** Sign in / sign up / forgot password: signed-in users go back to the app. */
+/** หน้า Sign in / Sign up / ลืมรหัสผ่าน: ถ้าล็อกอินอยู่แล้วจะพากลับเข้าแอป */
 function GuestOnly() {
   const { user, loading } = useAuth();
   const from = (useLocation().state as { from?: string } | null)?.from;
@@ -49,6 +51,7 @@ function GuestOnly() {
   return <Outlet />;
 }
 
+// หน้า 404 เมื่อไม่พบเส้นทาง
 function NotFoundPage() {
   return (
     <EmptyState

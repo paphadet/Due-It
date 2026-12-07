@@ -10,7 +10,7 @@ export interface MenuItem {
   disabled?: boolean;
 }
 
-/** The ⋯ button with a small dropdown of actions. */
+/** ปุ่ม ⋯ ที่กดแล้วมีเมนูคำสั่งเล็กๆ ลงมา */
 export default function Menu({
   items,
   label = 'More actions',

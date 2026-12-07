@@ -11,7 +11,7 @@ const SIZES = {
   lg: 'size-[60px] text-2xl',
 };
 
-/** Initials on a navy circle (Figma "PK", "TG"), or the user's emoji / photo. */
+/** รูปโปรไฟล์: ตัวอักษรย่อบนวงกลม (เช่น "PK", "TG") หรืออีโมจิ / รูปของผู้ใช้ */
 export function Avatar({ user, size = 'sm', className }: { user: Person; size?: keyof typeof SIZES; className?: string }) {
   const base = cn('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold', SIZES[size], className);
   if (user.avatarUrl) {
@@ -31,7 +31,7 @@ export function Avatar({ user, size = 'sm', className }: { user: Person; size?: 
   );
 }
 
-/** Overlapping avatars (Figma: TG TL HS CK). */
+/** รูปโปรไฟล์หลายคนวางซ้อนกัน (เช่น TG TL HS CK) */
 export function AvatarStack({ users, max = 5, size = 'md' }: { users: Person[]; max?: number; size?: keyof typeof SIZES }) {
   const shown = users.slice(0, max);
   const rest = users.length - shown.length;
@@ -56,7 +56,7 @@ export function AvatarStack({ users, max = 5, size = 'md' }: { users: Person[]; 
   );
 }
 
-/** Avatar + name, as in the task and minutes tables. */
+/** รูปโปรไฟล์ + ชื่อ แบบที่ใช้ในตาราง task และบันทึกการประชุม */
 export function UserChip({ user, className, pill }: { user: Person | null; className?: string; pill?: boolean }) {
   if (!user) return <span className={cn('text-[12px] text-muted', className)}>Unassigned</span>;
   return (

@@ -17,7 +17,7 @@ interface TaskEditModalProps {
   onClose: () => void;
 }
 
-/** PM edits or deletes a task. */
+/** modal ให้ PM แก้ไขหรือลบ task */
 export default function TaskEditModal({ projectId, task, members, milestones, onClose }: TaskEditModalProps) {
   const [busy, setBusy] = useState(false);
   return (
@@ -27,6 +27,7 @@ export default function TaskEditModal({ projectId, task, members, milestones, on
   );
 }
 
+// ฟอร์มด้านใน modal
 function TaskForm({
   projectId,
   task,

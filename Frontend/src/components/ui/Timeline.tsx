@@ -10,9 +10,9 @@ export interface TimelineRow {
   sub?: ReactNode;
   start: string;
   end: string;
-  /** The full start→end bar. */
+  /** แถบตั้งแต่วันเริ่มถึงวันจบ */
   barClassName: string;
-  /** Optional darker fill for the completed share (0–100). */
+  /** ส่วนที่ทำเสร็จแล้ว ระบายสีเข้มกว่า (0–100) ไม่ใส่ก็ได้ */
   progress?: number;
   progressClassName?: string;
   href?: string;
@@ -23,17 +23,16 @@ interface TimelineProps {
   rows: TimelineRow[];
   firstColumn: string;
   today: string;
-  /** Month label when there are few columns (6 or less). */
+  /** รูปแบบชื่อเดือนเมื่อมีไม่เกิน 6 คอลัมน์ */
   monthFormat?: string;
-  /** Extra months shown before the first / after the last bar. */
+  /** จำนวนเดือนที่เผื่อแสดงก่อนแถบแรกและหลังแถบสุดท้าย */
   padMonths?: number;
   minWidth?: number;
 }
 
 /**
- * Month grid with horizontal bars: "Timeline all projects" on Home/Plan and
- * the milestone Gantt chart. Bars are positioned by day, so they line up
- * with the "Today" line.
+ * ตารางรายเดือนพร้อมแถบแนวนอน ใช้กับ "Timeline all projects" (หน้า Home/Plan) และ Gantt chart ของ milestone
+ * แถบวางตำแหน่งตามวัน จึงตรงกับเส้น "Today"
  */
 export default function Timeline({ rows, firstColumn, today, monthFormat = 'MMMM yyyy', padMonths = 0, minWidth = 760 }: TimelineProps) {
   const todayDate = parseISO(today);
@@ -47,7 +46,7 @@ export default function Timeline({ rows, firstColumn, today, monthFormat = 'MMMM
   const totalDays = differenceInCalendarDays(to, from) + 1;
   const pct = (d: Date) => (differenceInCalendarDays(d, from) / totalDays) * 100;
   const todayPct = pct(todayDate) + 50 / totalDays;
-  // Many columns: "Jun 26 · Jul · Aug … Jan 27" so the labels fit.
+  // ถ้ามีหลายคอลัมน์ ใช้ชื่อเดือนแบบย่อ "Jun 26 · Jul · Aug … Jan 27" จะได้พอดีช่อง
   const monthLabel = (m: Date, i: number) =>
     months.length <= 6 ? format(m, monthFormat) : i === 0 || m.getMonth() === 0 ? format(m, 'MMM yy') : format(m, 'MMM');
 
@@ -63,7 +62,7 @@ export default function Timeline({ rows, firstColumn, today, monthFormat = 'MMMM
   return (
     <div className="overflow-x-auto">
       <div style={{ minWidth }} className="text-[12px]">
-        {/* header */}
+        {/* หัวตาราง (ชื่อเดือน) */}
         <div className="flex bg-primary-100 font-semibold text-ink">
           <div className="w-[200px] shrink-0 px-4 py-2.5 text-[11px]">{firstColumn}</div>
           <div className="relative flex min-w-0 flex-1">
@@ -82,7 +81,7 @@ export default function Timeline({ rows, firstColumn, today, monthFormat = 'MMMM
           </div>
         </div>
 
-        {/* rows */}
+        {/* แถวข้อมูล */}
         <div className="relative">
           {rows.map((row) => {
             const left = pct(parseISO(row.start));
@@ -120,7 +119,7 @@ export default function Timeline({ rows, firstColumn, today, monthFormat = 'MMMM
             );
           })}
 
-          {/* today line, drawn over the bar area only */}
+          {/* เส้นวันนี้ วาดทับเฉพาะส่วนที่เป็นแถบ */}
           {todayPct >= 0 && todayPct <= 100 && (
             <div className="pointer-events-none absolute inset-y-0 right-0 left-[200px]" aria-hidden="true">
               <div className="absolute inset-y-0 w-[1.5px] bg-[#c08a2c]" style={{ left: `${todayPct}%` }}>

@@ -1,3 +1,4 @@
+// ช่องกรอกและปุ่มที่ใช้ในหน้า Sign in / Sign up
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -6,7 +7,7 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-/** Large grey input used on the auth screens. */
+/** ช่องกรอกสีเทาขนาดใหญ่ในหน้าล็อกอิน/สมัคร */
 export function TextField({ label, error, className, ...inputProps }: TextFieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
@@ -35,7 +36,7 @@ export function TextField({ label, error, className, ...inputProps }: TextFieldP
   );
 }
 
-/** Primary pill button (Figma "Component 2"). */
+/** ปุ่มหลักแบบขอบมน (Figma "Component 2") */
 export function PillButton({ className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
@@ -51,6 +52,7 @@ export function PillButton({ className, children, ...props }: ButtonHTMLAttribut
   );
 }
 
+/** ข้อความแจ้ง error หรือข้อมูลในฟอร์ม */
 export function FormMessage({ tone = 'error', children }: { tone?: 'error' | 'notice'; children: ReactNode }) {
   return (
     <p

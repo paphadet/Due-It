@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { keys } from '../../lib/queryClient';
 
-/** Unread badge in the sidebar; polls once a minute. */
+/** จำนวนแจ้งเตือนที่ยังไม่อ่าน (ตัวเลขใน sidebar) ดึงใหม่ทุก 1 นาที */
 export function useUnreadCount() {
   return useQuery({
     queryKey: keys.unreadCount,

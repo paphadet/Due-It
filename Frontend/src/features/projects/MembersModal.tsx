@@ -15,7 +15,7 @@ import { useUser } from '../auth/AuthContext';
 import { useMembers } from './hooks';
 import InvitePicker, { describeInviteResult } from './InvitePicker';
 
-/** Team list, roles, pending invitations and "invite more". */
+/** modal ทีม: รายชื่อสมาชิก บทบาท คำเชิญที่รอตอบ และเชิญคนเพิ่ม */
 export default function MembersModal({
   open,
   onClose,

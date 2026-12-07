@@ -4,7 +4,7 @@ import { toast } from '../../lib/feedback';
 import { invalidateProject, keys, queryClient } from '../../lib/queryClient';
 import type { Task, TaskStatus } from '../../types/api';
 
-/** Moves a task to another column right away, then syncs with the server. */
+/** ย้าย task ไปคอลัมน์อื่นบนหน้าจอทันที แล้วค่อยบันทึกไปที่เซิร์ฟเวอร์ (ถ้าพลาดจะย้ายกลับที่เดิม) */
 export function useMoveTask(projectId: string) {
   const key = keys.tasks(projectId);
   return useMutation({

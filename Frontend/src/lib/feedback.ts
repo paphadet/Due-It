@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-// Tiny global stores for toasts and confirmation dialogs, so any component
-// (or mutation callback) can call `toast.error(err)` or `await confirm(...)`
-// without threading props. Rendered by <FeedbackHost /> in the app layout.
+// store เล็กๆ สำหรับ toast และกล่องยืนยัน ให้ทุก component (หรือ callback ของ mutation)
+// เรียก toast.error(err) หรือ await confirm(...) ได้เลย โดยไม่ต้องส่ง props ต่อกันหลายชั้น
+// ตัวที่แสดงผลคือ <FeedbackHost /> ใน layout ของแอป
 
+// store แบบง่ายที่ใช้คู่กับ useSyncExternalStore
 function createStore<T>(initial: T) {
   let state = initial;
   const listeners = new Set<() => void>();
@@ -21,7 +22,7 @@ function createStore<T>(initial: T) {
 }
 
 // ---------------------------------------------------------------------
-// Toasts
+// Toast (ข้อความแจ้งชั่วคราวที่มุมจอ)
 // ---------------------------------------------------------------------
 export interface Toast {
   id: number;
@@ -42,6 +43,7 @@ export function dismissToast(id: number) {
   toastStore.set(toastStore.get().filter((t) => t.id !== id));
 }
 
+// ดึงข้อความจาก error ไว้แสดงให้ผู้ใช้
 export const errorMessage = (err: unknown) =>
   err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
 
@@ -54,7 +56,7 @@ export const toast = {
 export const useToasts = () => useSyncExternalStore(toastStore.subscribe, toastStore.get);
 
 // ---------------------------------------------------------------------
-// Confirm
+// กล่องยืนยัน (Confirm)
 // ---------------------------------------------------------------------
 export interface ConfirmRequest {
   title: string;
@@ -66,7 +68,7 @@ export interface ConfirmRequest {
 
 const confirmStore = createStore<ConfirmRequest | null>(null);
 
-/** Opens the app's confirmation dialog. Resolves true when confirmed. */
+/** เปิดกล่องยืนยันของแอป คืน true ถ้าผู้ใช้กดยืนยัน */
 export function confirm(options: Omit<ConfirmRequest, 'resolve'>) {
   confirmStore.get()?.resolve(false);
   return new Promise<boolean>((resolve) => {

@@ -1,3 +1,4 @@
+// ตั้งค่า React Query (แคชข้อมูลจาก API) และ key ที่ใช้อ้างอิงข้อมูลแต่ละชุด
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
 
@@ -5,13 +6,13 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      // Retry only server hiccups, never 4xx answers.
+      // ลองใหม่เฉพาะ error ฝั่งเซิร์ฟเวอร์ (5xx หรือเชื่อมต่อไม่ได้) ไม่ลองใหม่กับ 4xx
       retry: (count, error) => count < 2 && (!(error instanceof ApiError) || (error.status ?? 500) >= 500),
     },
   },
 });
 
-/** Query keys. Invalidating ['project', id] refreshes every tab of that project. */
+/** key ของ query แต่ละแบบ การ invalidate ['project', id] จะรีเฟรชทุกแท็บของโปรเจกต์นั้น */
 export const keys = {
   projects: ['projects'] as const,
   project: (id: string) => ['project', id] as const,
@@ -32,7 +33,7 @@ export const keys = {
   collaborators: ['collaborators'] as const,
 };
 
-/** After a change inside a project: refresh that project and the cross-project views. */
+/** หลังแก้ข้อมูลในโปรเจกต์: รีเฟรชโปรเจกต์นั้น และหน้าที่รวมข้อมูลหลายโปรเจกต์ */
 export function invalidateProject(id: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.project(id) }),

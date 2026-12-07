@@ -11,14 +11,14 @@ interface InvitePickerProps {
   onUserIdsChange: (ids: string[]) => void;
   emails: string[];
   onEmailsChange: (emails: string[]) => void;
-  /** People already in (or invited to) the project. */
+  /** คนที่อยู่ในโปรเจกต์แล้ว (หรือถูกเชิญไปแล้ว) */
   excludeIds?: Set<string>;
   legend?: string;
 }
 
 /**
- * Who to invite: a checkbox list of people you have worked with before,
- * plus an email box for anyone else with a DueIT account.
+ * เลือกคนที่จะเชิญ: ติ๊กจากรายชื่อคนที่เคยทำงานด้วย
+ * หรือพิมพ์อีเมลของคนอื่นที่มีบัญชี DueIT
  */
 export default function InvitePicker({
   userIds,
@@ -136,7 +136,7 @@ export default function InvitePicker({
   );
 }
 
-/** Toast text for an invite call. */
+/** ข้อความ toast สรุปผลการเชิญ */
 export function describeInviteResult(result: { sent: { emailed: boolean }[]; errors: { target: string; error: string }[] }) {
   const parts: string[] = [];
   if (result.sent.length) {

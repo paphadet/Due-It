@@ -8,10 +8,11 @@ import { errorMessage, toast } from '../../lib/feedback';
 import { queryClient } from '../../lib/queryClient';
 import { useAuth, useUser } from '../auth/AuthContext';
 
+// ตัวเลือกอีโมจิรูปโปรไฟล์ และตำแหน่งงาน
 const EMOJIS = ['🦋', '🐳', '🦊', '🐼', '🐯', '🦉', '🐙', '🐝', '🌻', '🌵', '🍀', '🔥', '⭐', '🚀', '🎧', '☕'];
 const JOB_TITLES = ['Project Manager', 'Junior PM', 'Dev', 'Frontend Dev', 'Backend Dev', 'QA', 'UX/UI', 'Designer'];
 
-/** Edit display name, job title and emoji avatar (opened from the sidebar user card). */
+/** แก้ไขชื่อที่แสดง ตำแหน่ง และอีโมจิรูปโปรไฟล์ (เปิดจากการ์ดผู้ใช้ใน sidebar) */
 export default function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} title="Your profile" size="sm">
@@ -44,7 +45,7 @@ function ProfileForm({ onDone }: { onDone: () => void }) {
         avatarEmoji,
       });
       setUser(next);
-      // Names and avatars appear on every project screen.
+      // ชื่อและรูปโปรไฟล์แสดงอยู่ทุกหน้า เลยรีเฟรชข้อมูลทั้งหมด
       await queryClient.invalidateQueries();
       toast.success('Profile updated.');
       onDone();

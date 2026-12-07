@@ -19,7 +19,7 @@ interface DateFieldProps {
   onChange: (value: string | null) => void;
   id?: string;
   placeholder?: string;
-  /** Shows a "Clear" button. */
+  /** แสดงปุ่ม "Clear" ให้ล้างค่าได้ */
   optional?: boolean;
   min?: string;
   max?: string;
@@ -32,9 +32,8 @@ interface DateFieldProps {
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 /**
- * Date picker that always shows Gregorian dates ("25 Sep 2026"). The native
- * <input type="date"> follows the browser locale, which shows Buddhist-era
- * years (2569) on Thai systems.
+ * ช่องเลือกวันที่ที่แสดงปี ค.ศ. เสมอ ("25 Sep 2026")
+ * เพราะ <input type="date"> ของเบราว์เซอร์แสดงตาม locale เครื่องที่ตั้งภาษาไทยจะกลายเป็นปี พ.ศ. (2569)
  */
 export default function DateField({
   value,
@@ -65,7 +64,7 @@ export default function DateField({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // Close only the picker, not the modal around it.
+        // ปิดแค่ปฏิทิน ไม่ให้ modal ที่ครอบอยู่ปิดตามไปด้วย
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);

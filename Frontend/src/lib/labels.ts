@@ -1,3 +1,4 @@
+// ชื่อที่แสดงและสีของสถานะต่างๆ (task, ความสำคัญ, milestone, สุขภาพโปรเจกต์)
 import type { MilestoneStatus, ProjectHealth, ProjectStatus, TaskPriority, TaskStatus } from '../types/api';
 
 export const TASK_STATUS: Record<TaskStatus, { label: string; sub: string; dot: string; badge: string }> = {
@@ -42,6 +43,6 @@ export const PROJECT_STATUS: Record<ProjectStatus, { label: string; dot: string 
   completed: { label: 'Completed', dot: 'bg-done' },
 };
 
-/** Dot colour for a project in timelines: health if running, otherwise status. */
+/** สีจุดของโปรเจกต์ในไทม์ไลน์: ถ้ากำลังทำใช้สีตามสุขภาพ ไม่งั้นใช้สีตามสถานะ */
 export const projectDot = (p: { status: ProjectStatus; health: ProjectHealth | null }) =>
   p.health ? HEALTH[p.health].dot : PROJECT_STATUS[p.status].dot;

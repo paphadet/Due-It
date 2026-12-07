@@ -1,3 +1,4 @@
+// แท็บ Meeting Minutes: รายการประชุมของโปรเจกต์ (ซ้าย) และรายละเอียดของประชุมที่เลือก (ขวา)
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';

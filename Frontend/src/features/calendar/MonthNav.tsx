@@ -1,3 +1,4 @@
+// ปุ่มเลื่อนไปเดือนก่อนหน้า / ถัดไป พร้อมชื่อเดือน
 import { ChevronIcon } from '../../components/icons';
 import { currentMonth, formatMonth, shiftMonth } from '../../lib/dates';
 

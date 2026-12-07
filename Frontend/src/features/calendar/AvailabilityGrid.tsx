@@ -14,7 +14,7 @@ const isWeekend = (iso: string) => {
   return d === 0 || d === 6;
 };
 
-/** Who is free on which day. Each person toggles only their own row. */
+/** ตารางว่าใครว่างวันไหน แต่ละคนกดสลับวันหยุดได้แค่แถวของตัวเอง */
 export default function AvailabilityGrid({ projectId, data }: { projectId: string; data: Availability }) {
   const me = useUser();
   const key = keys.availability(projectId, data.month);
@@ -53,7 +53,7 @@ export default function AvailabilityGrid({ projectId, data }: { projectId: strin
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[880px] text-[11px]" role="grid" aria-label="Team availability">
-        {/* header */}
+        {/* หัวตาราง (วันที่) */}
         <div className="grid items-end gap-[3px] pb-2" style={gridCols} role="row">
           <div className="pb-1 text-[11px] font-semibold text-ink" role="columnheader">
             Member
@@ -81,7 +81,7 @@ export default function AvailabilityGrid({ projectId, data }: { projectId: strin
           })}
         </div>
 
-        {/* member rows */}
+        {/* แถวของสมาชิกแต่ละคน */}
         {rows.map((row) => {
           const mine = row.user.id === me.id;
           const off = offSets.get(row.user.id)!;
@@ -127,7 +127,7 @@ export default function AvailabilityGrid({ projectId, data }: { projectId: strin
           );
         })}
 
-        {/* free together */}
+        {/* แถวสรุปจำนวนคนที่ว่างในแต่ละวัน (ทุกคนว่าง = สีเข้ม) */}
         <div className="mt-2 grid items-center gap-[3px] border-t border-line pt-3" style={gridCols} role="row">
           <div className="text-[12px] font-bold text-ink" role="rowheader">
             Free together

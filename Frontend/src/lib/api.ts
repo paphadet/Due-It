@@ -1,3 +1,4 @@
+// ตัวเชื่อม Frontend กับ Backend: ทุก request ไป /api ผ่านไฟล์นี้ (แนบ token, รีเฟรช token, แปลง error)
 import type {
   AppNotification,
   Availability,
@@ -23,9 +24,11 @@ import type {
   UserLite,
 } from '../types/api';
 
+// ชื่อช่องใน localStorage ที่ใช้เก็บ token (เป็นแค่ชื่อ ไม่ใช่ความลับ)
 const ACCESS_KEY = 'dueit.accessToken';
 const REFRESH_KEY = 'dueit.refreshToken';
 
+// อ่าน/เขียน/ลบ token ใน localStorage
 export const tokenStore = {
   get: () => localStorage.getItem(ACCESS_KEY),
   getRefresh: () => localStorage.getItem(REFRESH_KEY),
@@ -39,6 +42,7 @@ export const tokenStore = {
   },
 };
 
+// error จาก API พร้อม status และชื่อช่องที่ผิด (field) ไว้แสดงใต้ช่องกรอก
 export class ApiError extends Error {
   status?: number;
   field?: string;
@@ -57,6 +61,7 @@ interface SendOptions {
   token?: string;
 }
 
+// ยิง fetch ไปที่ /api พร้อมแนบ Bearer token
 async function send(path: string, { method = 'GET', body, token }: SendOptions = {}) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const bearer = token ?? tokenStore.get();
@@ -72,8 +77,8 @@ async function send(path: string, { method = 'GET', body, token }: SendOptions =
   }
 }
 
-// Supabase access tokens are short-lived (1h by default); trade the
-// refresh token for a new pair. Concurrent callers share one refresh.
+// access token ของ Supabase อายุสั้น (ค่าเริ่มต้น 1 ชั่วโมง) เลยต้องเอา refresh token ไปแลกคู่ใหม่
+// ถ้าหลาย request เจอพร้อมกัน จะรีเฟรชแค่ครั้งเดียวแล้วใช้ผลร่วมกัน
 let refreshing: Promise<boolean> | null = null;
 function refreshSession() {
   refreshing ??= (async () => {
@@ -92,9 +97,10 @@ function refreshSession() {
   return refreshing;
 }
 
-/** Fired when the session cannot be refreshed, so the app can sign out. */
+/** event ที่ยิงเมื่อรีเฟรช session ไม่ได้ ให้แอปพาผู้ใช้ออกจากระบบ */
 export const SESSION_EXPIRED_EVENT = 'dueit:session-expired';
 
+// เรียก API: ถ้าได้ 401 จะลองรีเฟรช token แล้วยิงซ้ำ 1 ครั้ง ถ้าตอบ error จะ throw ApiError
 async function request<T>(path: string, options: SendOptions = {}, { retry = true } = {}): Promise<T> {
   let res = await send(path, options);
   if (res.status === 401 && retry && !options.token && tokenStore.get()) {
@@ -113,12 +119,14 @@ async function request<T>(path: string, options: SendOptions = {}, { retry = tru
   return data as T;
 }
 
+// ทางลัดตาม HTTP method
 const get = <T>(path: string) => request<T>(path);
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body ?? {} });
 const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body });
 const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body });
 const del = (path: string) => request<null>(path, { method: 'DELETE' });
 
+// สร้าง query string จาก object (ข้ามค่าว่าง)
 const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
   const search = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') search.set(k, String(v));
@@ -127,7 +135,7 @@ const qs = (params: Record<string, string | number | boolean | undefined | null>
 };
 
 // ---------------------------------------------------------------------
-// Request bodies
+// รูปแบบข้อมูลที่ส่งไปกับ request
 // ---------------------------------------------------------------------
 export interface ProjectInput {
   name: string;
@@ -174,8 +182,9 @@ type AuthResponse = Session & { user: User };
 
 const project = (id: string) => `/projects/${id}`;
 
+// ทุก endpoint ของ Backend ที่ frontend เรียกใช้
 export const api = {
-  // Auth
+  // เข้าสู่ระบบ / สมัคร / รหัสผ่าน
   login: (identifier: string, password: string) =>
     request<AuthResponse>('/auth/login', { method: 'POST', body: { identifier, password } }, { retry: false }),
   register: (username: string, email: string, password: string) =>
@@ -191,12 +200,12 @@ export const api = {
   resetPassword: (recoveryToken: string, password: string) =>
     request<null>('/auth/reset-password', { method: 'POST', body: { password }, token: recoveryToken }, { retry: false }),
 
-  // Users
+  // ผู้ใช้
   collaborators: () => get<UserLite[]>('/users/collaborators'),
   updateProfile: (body: { displayName?: string; jobTitle?: string | null; avatarEmoji?: string | null }) =>
     patch<{ user: User }>('/users/me', body),
 
-  // Projects
+  // โปรเจกต์
   projects: () => get<{ items: ProjectSummary[]; counts: ProjectCounts }>('/projects'),
   project: (id: string) => get<ProjectSummary>(project(id)),
   createProject: (body: ProjectInput & { inviteUserIds: string[]; inviteEmails: string[] }) =>
@@ -206,7 +215,7 @@ export const api = {
   deleteProject: (id: string) => del(project(id)),
   dashboard: (id: string) => get<Dashboard>(`${project(id)}/dashboard`),
 
-  // Members and invitations
+  // สมาชิกและคำเชิญ
   members: (id: string) => get<Member[]>(`${project(id)}/members`),
   setMemberRole: (id: string, userId: string, role: ProjectRole) =>
     patch<Member>(`${project(id)}/members/${userId}`, { role }),
@@ -222,7 +231,7 @@ export const api = {
   acceptInvitation: (invitationId: string) => post<{ projectId: string }>(`/invitations/${invitationId}/accept`),
   declineInvitation: (invitationId: string) => post<null>(`/invitations/${invitationId}/decline`),
 
-  // Milestones
+  // ช่วงงาน (Milestone)
   milestones: (id: string, withTasks = false) =>
     get<Milestone[]>(`${project(id)}/milestones${withTasks ? '?include=tasks' : ''}`),
   createMilestone: (id: string, body: MilestoneInput) => post<Milestone>(`${project(id)}/milestones`, body),
@@ -230,14 +239,14 @@ export const api = {
     patch<Milestone>(`${project(id)}/milestones/${milestoneId}`, body),
   deleteMilestone: (id: string, milestoneId: string) => del(`${project(id)}/milestones/${milestoneId}`),
 
-  // Tasks
+  // งาน (Task)
   tasks: (id: string) => get<Task[]>(`${project(id)}/tasks`),
   createTask: (id: string, body: TaskInput) => post<Task>(`${project(id)}/tasks`, body),
   updateTask: (id: string, taskId: string, body: TaskInput) => patch<Task>(`${project(id)}/tasks/${taskId}`, body),
   deleteTask: (id: string, taskId: string) => del(`${project(id)}/tasks/${taskId}`),
   followUp: (days = 7) => get<Task[]>(`/tasks/follow-up${qs({ days })}`),
 
-  // Meetings
+  // ประชุม
   meetings: (scope: 'upcoming' | 'past') => get<MeetingItem[]>(`/meetings${qs({ scope })}`),
   projectMeetings: (id: string) => get<MeetingItem[]>(`${project(id)}/meetings`),
   meeting: (id: string, meetingId: string) => get<Meeting>(`${project(id)}/meetings/${meetingId}`),
@@ -254,7 +263,7 @@ export const api = {
   sendActionItemToTask: (id: string, meetingId: string, itemId: string) =>
     post<{ task: Task; meeting: Meeting }>(`${project(id)}/meetings/${meetingId}/action-items/${itemId}/send-to-task`),
 
-  // Calendars
+  // ปฏิทิน
   availability: (id: string, month: string) => get<Availability>(`${project(id)}/availability${qs({ month })}`),
   setDayOff: (id: string, date: string, off: boolean) =>
     put<{ date: string; off: boolean }>(`${project(id)}/availability/me`, { date, off }),
@@ -262,7 +271,7 @@ export const api = {
   deleteNote: (id: string, noteId: string) => del(`${project(id)}/notes/${noteId}`),
   planCalendar: (month: string) => get<PlanCalendar>(`/calendar${qs({ month })}`),
 
-  // Notifications
+  // แจ้งเตือน
   notifications: (params: { unreadOnly?: boolean; before?: string } = {}) =>
     get<{ items: AppNotification[]; nextCursor: string | null }>(`/notifications${qs(params)}`),
   unreadCount: () => get<{ count: number }>('/notifications/unread-count'),

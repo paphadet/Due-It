@@ -21,7 +21,7 @@ interface MinutesDetailProps {
   onDeleted: () => void;
 }
 
-/** Right side of the Meeting Minutes tab. */
+/** ฝั่งขวาของแท็บ Meeting Minutes: รายละเอียดประชุม สรุป ข้อตัดสินใจ และ action item */
 export default function MinutesDetail({ project, isPm, meetingId, onDeleted }: MinutesDetailProps) {
   const key = keys.meeting(project.id, meetingId);
   const { data: meeting, isLoading, error, refetch } = useQuery({ queryKey: key, queryFn: () => api.meeting(project.id, meetingId) });
@@ -149,6 +149,7 @@ export default function MinutesDetail({ project, isPm, meetingId, onDeleted }: M
   );
 }
 
+// action item หนึ่งแถว (ส่งเป็น task หรือลบได้)
 function ActionItemRow({
   item,
   meeting,
@@ -217,6 +218,7 @@ function ActionItemRow({
   );
 }
 
+// ฟอร์มเพิ่ม action item
 function AddActionItem({ meeting, project, onAdded }: { meeting: Meeting; project: ProjectSummary; onAdded: (m: Meeting) => void }) {
   const [description, setDescription] = useState('');
   const [ownerId, setOwnerId] = useState(meeting.attendees[0]?.id ?? '');

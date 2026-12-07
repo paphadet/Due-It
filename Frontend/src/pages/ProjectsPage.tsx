@@ -1,3 +1,4 @@
+// หน้า Projects: แสดงโปรเจกต์ทั้งหมดเป็นรูปแฟ้ม และสร้างโปรเจกต์ใหม่
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/layout/PageHeader';
@@ -8,6 +9,7 @@ import ProjectFormModal from '../features/projects/ProjectFormModal';
 import { useProjects } from '../features/projects/hooks';
 import type { ProjectSummary } from '../types/api';
 
+// แฟ้มของโปรเจกต์หนึ่ง กดแล้วเข้าไปที่ Dashboard ของโปรเจกต์
 function FolderLink({ project }: { project: ProjectSummary }) {
   return (
     <Link

@@ -10,6 +10,7 @@ import { Avatar } from '../ui/Avatar';
 
 type NavIcon = ComponentType<{ filled?: boolean; size?: number }>;
 
+// เมนูหลักใน sidebar
 const NAV: { to: string; label: string; icon: NavIcon; end?: boolean }[] = [
   { to: '/', label: 'Home', icon: HomeIcon, end: true },
   { to: '/projects', label: 'Projects', icon: FolderIcon },
@@ -18,7 +19,7 @@ const NAV: { to: string; label: string; icon: NavIcon; end?: boolean }[] = [
   { to: '/notifications', label: 'Notifications', icon: BellIcon },
 ];
 
-/** Gradient sidebar from the Figma screens. */
+/** แถบเมนูด้านซ้ายแบบไล่สีตาม Figma */
 export default function Sidebar({ className }: { className?: string }) {
   const user = useUser();
   const { logout } = useAuth();

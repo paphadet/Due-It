@@ -1,3 +1,4 @@
+// หน้า Sign up: สมัครสมาชิก (ตรวจข้อมูลในฟอร์มก่อนส่งไป Backend)
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../features/auth/AuthLayout';
@@ -11,6 +12,7 @@ const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,30}$/;
 type Values = { username: string; email: string; password: string; confirm: string };
 type Errors = Partial<Record<keyof Values, string>>;
 
+// ตรวจข้อมูลในฟอร์ม คืน error ของแต่ละช่อง
 function validate({ username, email, password, confirm }: Values): Errors {
   const errors: Errors = {};
   if (!USERNAME_RE.test(username.trim())) errors.username = 'Use 3–30 characters: letters, numbers, . _ -';

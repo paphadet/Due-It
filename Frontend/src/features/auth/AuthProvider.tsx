@@ -1,3 +1,4 @@
+// เก็บสถานะการล็อกอินของทั้งแอป และเตรียมฟังก์ชัน login / register / logout ให้หน้าอื่นใช้
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, SESSION_EXPIRED_EVENT, tokenStore } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
@@ -8,7 +9,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => Boolean(tokenStore.get()));
 
-  // Restore the session from saved tokens.
+  // เปิดแอปมาแล้วมี token เก่าอยู่ ให้ดึงข้อมูลผู้ใช้กลับมา
   useEffect(() => {
     if (!tokenStore.get()) return;
     api
@@ -18,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  // A refresh token that no longer works signs the user out everywhere.
+  // ถ้ารีเฟรช token ไม่ได้แล้ว ให้ออกจากระบบและล้างแคชทั้งหมด
   useEffect(() => {
     const onExpired = () => {
       tokenStore.clear();
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
+  // เริ่ม session ใหม่: ล้างแคชเก่า เก็บ token และตั้งผู้ใช้
   const startSession = useCallback((session: Session, nextUser: User) => {
     queryClient.clear();
     tokenStore.set(session);

@@ -9,7 +9,7 @@ import { PRIORITY } from '../../lib/labels';
 import { invalidateProject } from '../../lib/queryClient';
 import type { Milestone, ProjectSummary, TaskPriority } from '../../types/api';
 
-/** "Assign a new task" (PM only). */
+/** ฟอร์ม "Assign a new task" มอบหมายงานใหม่ (PM เท่านั้น) */
 export default function AssignTaskForm({ project, milestones }: { project: ProjectSummary; milestones: Milestone[] }) {
   const [title, setTitle] = useState('');
   const [assigneeId, setAssigneeId] = useState('');

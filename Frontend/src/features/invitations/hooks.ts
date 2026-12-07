@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { toast } from '../../lib/feedback';
 import { keys, queryClient } from '../../lib/queryClient';
 
+// หลังตอบคำเชิญ รีเฟรชแจ้งเตือน คำเชิญ รายการโปรเจกต์ และรายชื่อเพื่อนร่วมทีม
 const refreshAfterAnswer = () =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ['notifications'] }),
@@ -12,7 +13,7 @@ const refreshAfterAnswer = () =>
     queryClient.invalidateQueries({ queryKey: keys.collaborators }),
   ]);
 
-/** Accept / decline a team invitation from the notification list or the email link. */
+/** ตอบรับ / ปฏิเสธคำเชิญเข้าทีม ใช้ทั้งในหน้าแจ้งเตือนและหน้าที่เปิดจากลิงก์ในอีเมล */
 export function useAnswerInvitation() {
   const navigate = useNavigate();
 

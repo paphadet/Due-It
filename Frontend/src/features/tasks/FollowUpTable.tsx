@@ -9,7 +9,7 @@ import { cn } from '../../lib/cn';
 import { formatDate } from '../../lib/dates';
 import { keys } from '../../lib/queryClient';
 
-/** "Tasks to follow up (overdue or due within 7 days)" on Home. */
+/** ตารางงานที่ต้องตามในหน้า Home (เลยกำหนด หรือครบกำหนดภายใน 7 วัน) */
 export default function FollowUpTable() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: keys.followUp, queryFn: () => api.followUp(7) });
 

@@ -9,7 +9,7 @@ import ProjectFolder from '../features/projects/ProjectFolder';
 import { api } from '../lib/api';
 import { formatDate, localDate } from '../lib/dates';
 
-/** Landing page for the link in the invitation email. */
+/** หน้าที่เปิดจากลิงก์ในอีเมลเชิญ ให้ตอบรับหรือปฏิเสธคำเชิญ */
 export default function InvitationPage() {
   const { token = '' } = useParams();
   const { accept, decline, pending } = useAnswerInvitation();

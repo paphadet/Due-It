@@ -1,3 +1,4 @@
+// hooks ดึงข้อมูลโปรเจกต์ด้วย React Query
 import { useQuery } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router-dom';
 import { api } from '../../lib/api';
@@ -14,11 +15,11 @@ export const useMembers = (id: string, enabled = true) =>
 export const useCollaborators = (enabled = true) =>
   useQuery({ queryKey: keys.collaborators, queryFn: api.collaborators, enabled, staleTime: 60_000 });
 
-/** What every project tab receives from <ProjectLayout>. */
+/** ข้อมูลที่ทุกแท็บของโปรเจกต์ได้รับจาก <ProjectLayout> */
 export interface ProjectOutlet {
   project: ProjectSummary;
   isPm: boolean;
-  /** Element in the page header where a tab can portal its main action button. */
+  /** ตำแหน่งในหัวหน้าเพจที่แท็บเอาปุ่มหลักของตัวเองไปวางได้ (ผ่าน portal) */
   actionSlot: HTMLElement | null;
 }
 

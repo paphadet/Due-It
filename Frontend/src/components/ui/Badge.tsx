@@ -1,3 +1,4 @@
+// ป้ายสถานะ (badge) ของ task, ความสำคัญ และ milestone
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { MILESTONE_STATUS, PRIORITY, TASK_STATUS } from '../../lib/labels';

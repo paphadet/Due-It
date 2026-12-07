@@ -3,9 +3,8 @@ import logo from '../../assets/logo.svg';
 import bgStripes from '../../assets/bg-stripes.png';
 
 /**
- * Shared shell for the auth screens (Figma "Sign in" / "Sign up"):
- * stripes in the top-left and bottom-right corners, the logo, and a
- * centered 392px column.
+ * โครงหน้าที่ใช้ร่วมกันของหน้า Sign in / Sign up:
+ * ลายเส้นมุมซ้ายบนและขวาล่าง, โลโก้ และคอลัมน์กว้าง 392px ตรงกลาง
  */
 export default function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (

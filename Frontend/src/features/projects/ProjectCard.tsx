@@ -6,6 +6,7 @@ import { HEALTH, PROJECT_STATUS } from '../../lib/labels';
 import type { ProjectSummary } from '../../types/api';
 import ProjectFolder from './ProjectFolder';
 
+// ตัวเลขสถิติเล็กๆ ในการ์ด
 function MiniStat({ label, value, danger }: { label: string; value: string | number; danger?: boolean }) {
   return (
     <div className="flex h-[76px] min-w-[112px] flex-1 flex-col items-center justify-center rounded-2xl border border-stroke bg-white px-3">
@@ -15,7 +16,7 @@ function MiniStat({ label, value, danger }: { label: string; value: string | num
   );
 }
 
-/** Project summary on Home (Figma: "Stroke Application" card). */
+/** การ์ดสรุปโปรเจกต์ในหน้า Home */
 export default function ProjectCard({ project }: { project: ProjectSummary }) {
   const status = project.health ? HEALTH[project.health] : null;
   return (

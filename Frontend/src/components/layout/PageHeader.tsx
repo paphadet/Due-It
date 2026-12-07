@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
-/** "HOME", "VOTER APPLICATION / Project Dashboard" + optional action button on the right. */
+/** หัวหน้าเพจ เช่น "HOME", "VOTER APPLICATION / Project Dashboard" และปุ่มด้านขวา (ถ้ามี) */
 export default function PageHeader({
   title,
   subtitle,
@@ -13,7 +13,7 @@ export default function PageHeader({
   subtitle?: ReactNode;
   actions?: ReactNode;
   className?: string;
-  /** Browser tab title; defaults to `title` when it is a string. */
+  /** ชื่อบนแท็บเบราว์เซอร์ ถ้าไม่ใส่จะใช้ title (กรณีที่เป็นข้อความ) */
   documentTitle?: string;
 }) {
   const tabTitle = documentTitle ?? (typeof title === 'string' ? title : undefined);

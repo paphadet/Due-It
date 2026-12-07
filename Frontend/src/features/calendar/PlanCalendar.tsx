@@ -21,6 +21,7 @@ type MeetingEvent = Extract<CalendarEvent, { type: 'meeting' }>;
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+// event ทั้งหมดที่อยู่ในวันนั้น (task, milestone, ประชุม)
 function eventsOn(data: PlanData, day: string) {
   const meetings = data.events
     .filter((e): e is MeetingEvent => e.type === 'meeting' && e.date === day)
@@ -31,7 +32,7 @@ function eventsOn(data: PlanData, day: string) {
   return { meetings, tasks, milestones, offIn };
 }
 
-/** Personal month calendar across all projects (Plan page). */
+/** ปฏิทินรายเดือนส่วนตัว รวมทุกโปรเจกต์ (หน้า Plan) */
 export default function PlanCalendar() {
   const [month, setMonth] = useState(currentMonth);
   const { data, isLoading, error, refetch } = useQuery({
@@ -41,7 +42,7 @@ export default function PlanCalendar() {
   });
   const [selected, setSelected] = useState<string | null>(null);
 
-  // Select today in the current month, otherwise the 1st.
+  // ถ้าเป็นเดือนปัจจุบันให้เลือกวันนี้ ไม่งั้นเลือกวันที่ 1
   useEffect(() => {
     if (!data || data.month !== month) return;
     setSelected((prev) => (prev && prev.startsWith(month) ? prev : data.today.startsWith(month) ? data.today : `${month}-01`));
@@ -150,6 +151,7 @@ export default function PlanCalendar() {
   );
 }
 
+// แผงแสดงรายการของวันที่เลือก
 function DayPanel({ data, day }: { data: PlanData; day: string }) {
   const { meetings, tasks, milestones, offIn } = eventsOn(data, day);
   const offIds = new Set(offIn.map((p) => p?.id));

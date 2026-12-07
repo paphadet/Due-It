@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
-/** Summary tile (Figma: "Project Managed 5 / All Project", "Overall Progress 40%"). */
+/** การ์ดตัวเลขสรุป (เช่น "Project Managed 5 / All Project", "Overall Progress 40%") */
 export function StatCard({
   title,
   value,
@@ -33,7 +33,7 @@ export function StatCard({
   );
 }
 
-/** White card with a bold title row (Figma: "Milestones", "Team workload", "Gantt Chart"). */
+/** การ์ดพื้นขาวที่มีหัวข้อตัวหนา (เช่น "Milestones", "Team workload", "Gantt Chart") */
 export function Panel({
   title,
   aside,
@@ -47,7 +47,7 @@ export function Panel({
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** No side/bottom padding: the body (a table or chart) runs edge to edge. */
+  /** ไม่เว้นขอบซ้าย/ขวา/ล่าง ให้เนื้อหา (ตารางหรือกราฟ) เต็มขอบการ์ด */
   flush?: boolean;
 }) {
   return (
@@ -63,7 +63,7 @@ export function Panel({
   );
 }
 
-/** Rounded filter chip (Figma: "All (5)", "In Progress (4)", "Everyone"). */
+/** ปุ่มกรองแบบชิปขอบมน (เช่น "All (5)", "In Progress (4)", "Everyone") */
 export function Chip({
   active,
   onClick,

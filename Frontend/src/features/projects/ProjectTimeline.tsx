@@ -6,7 +6,7 @@ import { todayISO } from '../../lib/dates';
 import { HEALTH, PROJECT_STATUS, projectDot } from '../../lib/labels';
 import type { ProjectSummary } from '../../types/api';
 
-/** "Timeline all projects" (Home and Plan). */
+/** ไทม์ไลน์ของทุกโปรเจกต์ (หน้า Home และ Plan) */
 export default function ProjectTimeline({ projects, today = todayISO() }: { projects: ProjectSummary[]; today?: string }) {
   const rows = [...projects]
     .sort((a, b) => a.startDate.localeCompare(b.startDate))

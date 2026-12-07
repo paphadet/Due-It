@@ -11,8 +11,8 @@ import { queryClient } from '../../lib/queryClient';
 import type { CalendarNote } from '../../types/api';
 
 /**
- * PM notes on the team calendar: important dates ("Client demo") or
- * general rules without a date ("Every Saturday and Sunday off").
+ * โน้ตของ PM บนปฏิทินทีม: วันสำคัญ (เช่น "Client demo")
+ * หรือกติกาทั่วไปที่ไม่ระบุวัน (เช่น "หยุดทุกเสาร์-อาทิตย์")
  */
 export default function CalendarNotes({ projectId, notes, isPm }: { projectId: string; notes: CalendarNote[]; isPm: boolean }) {
   const [note, setNote] = useState('');

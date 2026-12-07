@@ -2,7 +2,7 @@ import { cn } from '../../lib/cn';
 
 interface ProgressBarProps {
   value: number;
-  /** A thin vertical marker, e.g. where the schedule says we should be. */
+  /** เส้นแนวตั้งบางๆ เช่น จุดที่ตามแผนควรไปถึงแล้ว */
   marker?: number;
   markerLabel?: string;
   className?: string;
@@ -11,6 +11,7 @@ interface ProgressBarProps {
   label?: string;
 }
 
+/** แถบแสดงความคืบหน้า (0–100) */
 export default function ProgressBar({
   value,
   marker,

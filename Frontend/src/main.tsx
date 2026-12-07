@@ -1,3 +1,4 @@
+// จุดเริ่มของแอป: ครอบ App ด้วย React Query, Router และ AuthProvider แล้ว render ลง #root
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

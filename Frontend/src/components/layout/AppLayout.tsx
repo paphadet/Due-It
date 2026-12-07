@@ -7,7 +7,7 @@ import { Loading } from '../ui/States';
 import { XIcon } from '../icons';
 import Sidebar from './Sidebar';
 
-/** Sidebar + page content. Below `lg` the sidebar becomes a drawer. */
+/** โครงหน้าหลัก: sidebar + เนื้อหาของหน้า บนจอเล็กกว่า lg sidebar จะกลายเป็นเมนูที่เลื่อนออกมา */
 export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { pathname } = useLocation();
@@ -23,7 +23,7 @@ export default function AppLayout() {
         <Sidebar />
       </div>
 
-      {/* Mobile top bar */}
+      {/* แถบด้านบนสำหรับจอมือถือ */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-gradient-to-r from-sidebar-top to-sidebar-bottom px-4 lg:hidden">
         <img src={logo} alt="DueIT" className="h-8 w-auto brightness-0 invert" />
         <button
@@ -67,7 +67,7 @@ export default function AppLayout() {
 
       <main className="min-w-0 flex-1 px-5 pt-8 pb-16 sm:px-8 lg:px-12 lg:pt-[60px] xl:px-[72px]">
         <div className="mx-auto max-w-[1240px]">
-          {/* Keeps the sidebar on screen while a page chunk loads. */}
+          {/* ให้ sidebar ยังแสดงอยู่ระหว่างโหลดโค้ดของหน้าใหม่ */}
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>

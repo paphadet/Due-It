@@ -1,3 +1,4 @@
+// สถานะทั่วไปของหน้า: กำลังโหลด, ไม่มีข้อมูล และเกิดข้อผิดพลาด (พร้อมปุ่มลองใหม่)
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { errorMessage } from '../../lib/feedback';

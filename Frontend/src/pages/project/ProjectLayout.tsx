@@ -1,3 +1,4 @@
+// โครงหน้าของโปรเจกต์: หัวเพจ, ปุ่มทีม/แก้ไข/ลบ และแท็บ Dashboard, Milestone, Task, Minutes, Calendar
 import { useMutation } from '@tanstack/react-query';
 import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -17,6 +18,7 @@ import { formatDate, localDate } from '../../lib/dates';
 import { confirm, toast } from '../../lib/feedback';
 import { invalidateProject, keys, queryClient } from '../../lib/queryClient';
 
+// แท็บของหน้าโปรเจกต์
 const TABS = [
   { to: 'dashboard', label: 'Dashboard', subtitle: 'Project Dashboard' },
   { to: 'milestones', label: 'Milestone / Gantt', subtitle: 'Project Milestone' },

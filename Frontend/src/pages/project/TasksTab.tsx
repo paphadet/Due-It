@@ -1,3 +1,4 @@
+// แท็บ Task: ฟอร์มมอบหมายงาน, Gantt chart และบอร์ด Kanban
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -24,7 +25,7 @@ export default function TasksTab() {
   const tasks = useQuery({ queryKey: keys.tasks(project.id), queryFn: () => api.tasks(project.id) });
   const milestones = useQuery({ queryKey: keys.milestones(project.id, false), queryFn: () => api.milestones(project.id) });
 
-  // Coming from "View in Tasks": show everyone so the card is visible, then scroll to it.
+  // มาจากปุ่ม "View in Tasks": แสดงงานของทุกคนเพื่อให้เห็นการ์ด แล้วเลื่อนไปที่การ์ดนั้น
   useEffect(() => {
     if (!highlightedId || !tasks.data) return;
     setAssignee('all');

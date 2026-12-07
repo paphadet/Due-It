@@ -7,7 +7,7 @@ import { errorMessage, toast } from '../../lib/feedback';
 import { invalidateProject } from '../../lib/queryClient';
 import type { ProjectSummary } from '../../types/api';
 
-/** Inline "add milestone" row above the milestone table (PM only). */
+/** แถวเพิ่ม milestone เหนือตาราง milestone (PM เท่านั้น) */
 export default function AddMilestoneForm({ project }: { project: ProjectSummary }) {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState<string | null>(null);

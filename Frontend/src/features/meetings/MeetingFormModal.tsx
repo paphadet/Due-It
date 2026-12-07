@@ -14,15 +14,16 @@ import { useMembers, useProjects } from '../projects/hooks';
 interface MeetingFormModalProps {
   open: boolean;
   onClose: () => void;
-  /** Lock the meeting to this project (Minutes tab). */
+  /** ล็อกให้เป็นประชุมของโปรเจกต์นี้ (ใช้ในแท็บ Meeting Minutes) */
   projectId?: string;
-  /** Edit an existing meeting. */
+  /** ประชุมที่จะแก้ไข (ไม่ใส่ = สร้างใหม่) */
   meeting?: Meeting | null;
-  /** Also show summary and decisions ("New Meeting Minutes"). */
+  /** แสดงช่องสรุปและข้อตัดสินใจด้วย ("New Meeting Minutes") */
   withMinutes?: boolean;
   onSaved?: (meeting: Meeting) => void;
 }
 
+/** modal สร้าง/แก้ไขประชุม */
 export default function MeetingFormModal({ open, onClose, projectId, meeting, withMinutes = false, onSaved }: MeetingFormModalProps) {
   const [busy, setBusy] = useState(false);
   const title = meeting ? (withMinutes ? 'Meeting Minutes' : 'Edit Meeting') : withMinutes ? 'New Meeting Minutes' : 'New Meeting';
@@ -42,6 +43,7 @@ export default function MeetingFormModal({ open, onClose, projectId, meeting, wi
   );
 }
 
+// ฟอร์มด้านใน modal
 function MeetingForm({
   projectId: fixedProjectId,
   meeting,
@@ -73,7 +75,7 @@ function MeetingForm({
   const [decisions, setDecisions] = useState((meeting?.decisions ?? []).join('\n'));
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
 
-  // Default to the first project when the page has no fixed project.
+  // ถ้าหน้านี้ไม่ได้ล็อกโปรเจกต์ไว้ ให้เลือกโปรเจกต์แรกเป็นค่าเริ่มต้น
   useEffect(() => {
     if (!projectId && projects.data?.items.length) {
       const first = projects.data.items.find((p) => p.status !== 'completed') ?? projects.data.items[0];
@@ -81,7 +83,7 @@ function MeetingForm({
     }
   }, [projectId, projects.data]);
 
-  // Keep only attendees who belong to the selected project.
+  // เก็บเฉพาะผู้เข้าร่วมที่อยู่ในโปรเจกต์ที่เลือก
   useEffect(() => {
     if (!members.data) return;
     const ids = new Set(members.data.map((m) => m.id));
@@ -168,8 +170,8 @@ function MeetingForm({
         </div>
       </div>
 
-      {/* 4 tracks with the same gap as the 2-column rows: Date lines up with Project Name,
-          Start/End split the Agenda column, so every edge and gap matches the rows around it. */}
+      {/* แบ่ง 4 คอลัมน์ ระยะห่างเท่ากับแถวแบบ 2 คอลัมน์: ช่อง Date ตรงกับ Project Name
+          ส่วน Start/End แบ่งครึ่งคอลัมน์ Agenda ขอบและระยะห่างจึงตรงกับแถวอื่น */}
       <div className="mt-4 grid grid-cols-2 gap-x-7 gap-y-4 sm:grid-cols-4">
         <div className="col-span-2">
           <label className="label" htmlFor="meeting-date">

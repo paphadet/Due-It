@@ -1,4 +1,4 @@
-// Shapes returned by the DueIT API (Backend/src/services/serialize.js).
+// รูปแบบข้อมูล (type) ที่ API ของ DueIT ส่งกลับมา (ตรงกับ Backend/src/services/serialize.js)
 
 export type ProjectRole = 'pm' | 'member';
 export type TaskStatus = 'todo' | 'in_progress' | 'review' | 'done' | 'cancelled';

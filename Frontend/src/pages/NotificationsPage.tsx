@@ -1,3 +1,4 @@
+// หน้า Notifications: รายการแจ้งเตือน กรองเฉพาะที่ยังไม่อ่าน และตอบคำเชิญได้จากหน้านี้
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { toast } from '../lib/feedback';
 import { keys, queryClient } from '../lib/queryClient';
 import type { AppNotification, InvitationState, NotificationType } from '../types/api';
 
+// ไอคอนของแจ้งเตือนแต่ละประเภท
 const TYPE_ICON: Record<NotificationType, { icon: ReactNode; className: string }> = {
   project_invited: { icon: <MailIcon size={18} />, className: 'bg-primary-100 text-primary' },
   invitation_accepted: { icon: <UsersIcon size={18} />, className: 'bg-done-bg text-done' },
@@ -26,6 +28,7 @@ const TYPE_ICON: Record<NotificationType, { icon: ReactNode; className: string }
   milestone_status_changed: { icon: <FlagIcon size={18} />, className: 'bg-review-bg text-[#8a6418]' },
 };
 
+// ข้อความที่แสดงเมื่อคำเชิญถูกตอบหรือหมดอายุไปแล้ว
 const INVITATION_STATE: Record<Exclude<InvitationState, 'pending'>, string> = {
   accepted: 'You accepted this invitation.',
   declined: 'You declined this invitation.',
@@ -33,7 +36,7 @@ const INVITATION_STATE: Record<Exclude<InvitationState, 'pending'>, string> = {
   expired: 'This invitation has expired.',
 };
 
-/** Where a notification leads when clicked. */
+/** คลิกแจ้งเตือนแล้วจะพาไปหน้าไหน */
 function targetOf(n: AppNotification): string | null {
   if (!n.project) return null;
   const base = `/projects/${n.project.id}`;

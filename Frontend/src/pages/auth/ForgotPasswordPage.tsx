@@ -1,3 +1,4 @@
+// หน้าลืมรหัสผ่าน: กรอกอีเมลเพื่อรับลิงก์รีเซ็ตรหัสผ่าน (Supabase เป็นคนส่งอีเมล)
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import AuthLayout from '../../features/auth/AuthLayout';

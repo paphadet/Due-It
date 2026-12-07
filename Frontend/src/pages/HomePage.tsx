@@ -1,3 +1,4 @@
+// หน้า Home: การ์ดสรุป, ปุ่มกรองและการ์ดโปรเจกต์, ไทม์ไลน์ทุกโปรเจกต์ และตารางงานที่ต้องตาม
 import { useState } from 'react';
 import PageHeader from '../components/layout/PageHeader';
 import Button from '../components/ui/Button';
@@ -13,6 +14,7 @@ import type { ProjectCounts, ProjectSummary } from '../types/api';
 
 type FilterKey = 'all' | 'in_progress' | 'attention' | 'not_started' | 'completed';
 
+// ปุ่มกรองโปรเจกต์ด้านบนรายการ
 const FILTERS: { key: FilterKey; label: string; count: (c: ProjectCounts) => number; match: (p: ProjectSummary) => boolean }[] = [
   { key: 'all', label: 'All', count: (c) => c.all, match: () => true },
   { key: 'in_progress', label: 'In Progress', count: (c) => c.inProgress, match: (p) => p.status === 'in_progress' },

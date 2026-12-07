@@ -7,7 +7,7 @@ import { cn } from '../../lib/cn';
 import { formatDate, formatTimeRange, localDate } from '../../lib/dates';
 import type { MeetingItem } from '../../types/api';
 
-/** Upcoming meeting card (Figma: date and time left, details right). */
+/** การ์ดประชุมที่กำลังจะถึง (วันเวลาอยู่ซ้าย รายละเอียดอยู่ขวา) */
 export default function MeetingCard({
   meeting,
   onEdit,

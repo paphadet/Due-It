@@ -1,3 +1,4 @@
+// หน้า Plan: ไทม์ไลน์ของทุกโปรเจกต์ และปฏิทินส่วนตัว
 import PageHeader from '../components/layout/PageHeader';
 import { ErrorState, Loading } from '../components/ui/States';
 import PlanCalendar from '../features/calendar/PlanCalendar';

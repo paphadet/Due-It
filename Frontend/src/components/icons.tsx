@@ -1,10 +1,11 @@
 import type { SVGProps } from 'react';
 
-// Line icons in the style of the Figma set (boxicons / bootstrap / fluent /
-// iconoir). `filled` variants are used for the active sidebar item.
+// ไอคอนเส้นตามชุดไอคอนใน Figma (boxicons / bootstrap / fluent / iconoir)
+// แบบ filled ใช้กับเมนูที่กำลังเลือกอยู่ใน sidebar
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
+// กรอบ SVG กลางที่ไอคอนทุกตัวใช้ร่วมกัน
 function Svg({ size = 24, children, ...props }: IconProps) {
   return (
     <svg

@@ -6,6 +6,7 @@ import { formatRange, todayISO } from '../../lib/dates';
 import { MILESTONE_STATUS, MILESTONE_STATUS_ORDER } from '../../lib/labels';
 import type { Milestone } from '../../types/api';
 
+/** คำอธิบายสีของสถานะใน Gantt chart */
 export function GanttLegend() {
   return (
     <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-[11px] text-body">
@@ -23,7 +24,7 @@ export function GanttLegend() {
   );
 }
 
-/** Milestone Gantt chart (Milestone / Gantt and Task tabs). */
+/** Gantt chart ของ milestone (ใช้ในแท็บ Milestone / Gantt และแท็บ Task) */
 export default function GanttChart({ milestones }: { milestones: Milestone[] }) {
   const rows = milestones.map((m) => ({
     id: m.id,

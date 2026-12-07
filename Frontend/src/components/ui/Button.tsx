@@ -1,3 +1,4 @@
+// ปุ่มกลางของแอป มีหลายสี (variant) และหลายขนาด
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -24,10 +25,11 @@ const SIZES: Record<Size, string> = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
-  /** Fully rounded ends (tabs, chips) instead of the default 8px corners. */
+  /** ขอบมนเต็ม (แบบแท็บหรือชิป) แทนมุมโค้ง 8px ปกติ */
   pill?: boolean;
 }
 
+/** คืน className ของปุ่ม เอาไปใช้กับ element อื่นได้ เช่น <Link> ที่อยากให้หน้าตาเหมือนปุ่ม */
 export function buttonClass({ variant = 'primary', size = 'md', pill = false, className }: Omit<ButtonProps, 'children'> = {}) {
   return cn(
     'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',

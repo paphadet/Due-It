@@ -9,15 +9,15 @@ interface ModalProps {
   description?: ReactNode;
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg';
-  /** Prevents closing with Esc / backdrop while something is saving. */
+  /** กันไม่ให้ปิดด้วย Esc หรือคลิกพื้นหลังระหว่างกำลังบันทึก */
   busy?: boolean;
 }
 
 const WIDTHS = { sm: 'max-w-[440px]', md: 'max-w-[640px]', lg: 'max-w-[800px]' };
 
 /**
- * Native <dialog> (focus trap, Esc, top layer) styled like the Figma
- * "New Meeting" / "New Project" modals.
+ * หน้าต่าง modal ใช้ <dialog> ของเบราว์เซอร์ (จัดการ focus และปุ่ม Esc ให้เอง)
+ * หน้าตาตาม modal "New Meeting" / "New Project" ใน Figma
  */
 export default function Modal({ open, onClose, title, description, children, size = 'md', busy = false }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,7 +29,7 @@ export default function Modal({ open, onClose, title, description, children, siz
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      // Start on the first field rather than the ✕ button.
+      // ให้ focus เริ่มที่ช่องกรอกแรก แทนที่จะเป็นปุ่ม ✕
       dialog
         .querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
         ?.focus();
@@ -52,7 +52,7 @@ export default function Modal({ open, onClose, title, description, children, siz
         if (!busyRef.current) onClose();
       }}
       onMouseDown={(e) => {
-        // A press on the backdrop lands on the <dialog> element itself.
+        // คลิกที่พื้นหลังจะโดน <dialog> ตรงๆ ใช้เช็กเพื่อปิด modal
         if (e.target === e.currentTarget && !busyRef.current) onClose();
       }}
     >
@@ -78,7 +78,7 @@ export default function Modal({ open, onClose, title, description, children, siz
   );
 }
 
-/** The Create / Cancel row at the bottom of a modal form. */
+/** แถวปุ่ม Create / Cancel ด้านล่างของฟอร์มใน modal */
 export function ModalActions({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mt-7 flex flex-wrap items-center gap-4', className)}>{children}</div>;
 }

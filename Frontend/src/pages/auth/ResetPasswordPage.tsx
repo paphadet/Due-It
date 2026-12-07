@@ -1,10 +1,11 @@
+// หน้าตั้งรหัสผ่านใหม่ (เปิดจากลิงก์ในอีเมลรีเซ็ตรหัสผ่าน)
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../features/auth/AuthLayout';
 import { FormMessage, PillButton, TextField, authSwitchClass } from '../../features/auth/AuthFields';
 import { api, ApiError } from '../../lib/api';
 
-/** Supabase's reset email lands here with "#access_token=…&type=recovery". */
+/** ลิงก์ในอีเมลรีเซ็ตของ Supabase จะพามาหน้านี้ พร้อม "#access_token=…&type=recovery" ใน URL */
 function readRecoveryToken() {
   const params = new URLSearchParams(window.location.hash.slice(1));
   if (params.get('type') !== 'recovery') return null;

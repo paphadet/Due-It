@@ -4,7 +4,7 @@ import { AlertIcon, CheckIcon, XIcon } from '../icons';
 import Button from './Button';
 import Modal, { ModalActions } from './Modal';
 
-/** Renders the toasts and the confirm dialog from lib/feedback. */
+/** แสดง toast และกล่องยืนยันจาก lib/feedback */
 export default function FeedbackHost() {
   const toasts = useToasts();
   const request = useConfirmRequest();

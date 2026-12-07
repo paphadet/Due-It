@@ -26,6 +26,7 @@ interface KanbanBoardProps {
   onEdit: (task: Task) => void;
 }
 
+// คอลัมน์ของสถานะหนึ่ง (เป็นจุดวางการ์ดที่ลากมา)
 function Column({ status, count, children }: { status: TaskStatus; count: number; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const meta = TASK_STATUS[status];
@@ -51,6 +52,7 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
   );
 }
 
+// การ์ด task ที่ลากได้
 function DraggableTask(props: {
   task: Task;
   canMove: boolean;
@@ -64,7 +66,7 @@ function DraggableTask(props: {
   return <TaskCard ref={setNodeRef} {...(canMove ? { ...attributes, ...listeners } : {})} {...props} dragging={isDragging} />;
 }
 
-/** Five status columns. PM moves any card; members move only their own. */
+/** บอร์ด Kanban 5 คอลัมน์ตามสถานะ PM ย้ายการ์ดได้ทุกใบ สมาชิกย้ายได้แค่ของตัวเอง */
 export default function KanbanBoard({ projectId, tasks, isPm, highlightedId, onEdit }: KanbanBoardProps) {
   const me = useUser();
   const move = useMoveTask(projectId);

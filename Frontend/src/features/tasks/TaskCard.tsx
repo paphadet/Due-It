@@ -18,7 +18,7 @@ interface TaskCardProps extends HTMLAttributes<HTMLDivElement> {
   overlay?: boolean;
 }
 
-/** One Kanban card (Figma: title, priority, milestone, assignee, due, status select). */
+/** การ์ด Kanban หนึ่งใบ: ชื่องาน ความสำคัญ milestone ผู้รับผิดชอบ วันครบกำหนด และตัวเลือกสถานะ */
 const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(function TaskCard(
   { task, canMove, canEdit, onStatusChange, onEdit, highlighted, dragging, overlay, className, ...rest },
   ref,

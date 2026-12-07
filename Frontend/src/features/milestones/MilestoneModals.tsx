@@ -9,7 +9,7 @@ import { MILESTONE_STATUS, MILESTONE_STATUS_ORDER } from '../../lib/labels';
 import { invalidateProject } from '../../lib/queryClient';
 import type { Member, Milestone, MilestoneStatus } from '../../types/api';
 
-/** Owner (or PM) picks a new status and may leave a short note, e.g. "Waiting for sensor parts". */
+/** เจ้าของ milestone (หรือ PM) เลือกสถานะใหม่ และเขียนโน้ตสั้นๆ ได้ เช่น "Waiting for sensor parts" */
 export function StatusUpdateModal({
   projectId,
   milestone,
@@ -29,6 +29,7 @@ export function StatusUpdateModal({
   );
 }
 
+// ฟอร์มด้านใน modal อัปเดตสถานะ
 function StatusForm({ projectId, milestone, initial, onDone }: { projectId: string; milestone: Milestone; initial: MilestoneStatus; onDone: () => void }) {
   const [status, setStatus] = useState(initial);
   const [note, setNote] = useState(milestone.statusNote ?? '');
@@ -87,7 +88,7 @@ function StatusForm({ projectId, milestone, initial, onDone }: { projectId: stri
   );
 }
 
-/** PM edits every field of a milestone. */
+/** PM แก้ไขทุกช่องของ milestone */
 export function MilestoneEditModal({
   projectId,
   milestone,
@@ -106,6 +107,7 @@ export function MilestoneEditModal({
   );
 }
 
+// ฟอร์มด้านใน modal แก้ไข milestone
 function EditForm({ projectId, milestone, members, onDone }: { projectId: string; milestone: Milestone; members: Member[]; onDone: () => void }) {
   const [name, setName] = useState(milestone.name);
   const [ownerId, setOwnerId] = useState(milestone.owner?.id ?? '');

@@ -12,11 +12,11 @@ import InvitePicker, { describeInviteResult } from './InvitePicker';
 interface ProjectFormModalProps {
   open: boolean;
   onClose: () => void;
-  /** Edit this project; omit to create a new one. */
+  /** โปรเจกต์ที่จะแก้ไข (ไม่ใส่ = สร้างใหม่) */
   project?: ProjectSummary;
 }
 
-/** "New Project" modal (also used to edit name, client and dates). */
+/** modal "New Project" (ใช้แก้ไขชื่อ ลูกค้า และวันที่ด้วย) */
 export default function ProjectFormModal({ open, onClose, project }: ProjectFormModalProps) {
   const [busy, setBusy] = useState(false);
   return (
@@ -26,6 +26,7 @@ export default function ProjectFormModal({ open, onClose, project }: ProjectForm
   );
 }
 
+// ฟอร์มด้านใน modal
 function ProjectForm({ project, onDone, onBusy }: { project?: ProjectSummary; onDone: () => void; onBusy: (b: boolean) => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState(project?.name ?? '');
